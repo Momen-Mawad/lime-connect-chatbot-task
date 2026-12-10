@@ -1,14 +1,17 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import {
   AlertTriangle,
   Bot,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
   User,
 } from "lucide-react";
 import { CitationPills } from "@/components/CitationPills";
@@ -136,6 +139,54 @@ const MARKDOWN_COMPONENTS: Components = {
   ),
 };
 
+function StreamingStageIndicator({
+  stages,
+  ariaLabel,
+}: {
+  stages: readonly [string, string, string];
+  ariaLabel: string;
+}) {
+  const [stageIndex, setStageIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setStageIndex((prev) => (prev < stages.length - 1 ? prev + 1 : prev));
+    }, 1100);
+    return () => window.clearInterval(timer);
+  }, [stages.length]);
+
+  return (
+    <div className="space-y-2.5 py-1" aria-label={ariaLabel}>
+      <div className="flex items-center gap-2 text-xs font-medium text-[#065F46]">
+        <Sparkles className="h-3.5 w-3.5 animate-pulse text-[#00A859]" aria-hidden="true" />
+        <AnimatePresence mode="wait">
+          <m.span
+            key={stageIndex}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2 }}
+          >
+            {stages[stageIndex]}
+          </m.span>
+        </AnimatePresence>
+      </div>
+      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-emerald-100/80">
+        <m.div
+          className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#047857] via-[#00A859] to-[#047857]"
+          initial={{ x: "-100%" }}
+          animate={{ x: "300%" }}
+          transition={{
+            duration: 1.35,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function MessageList({
   messages,
   locale,
@@ -200,17 +251,29 @@ export function MessageList({
                       {message.isStreaming ? (
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#065F46]">
                           <span
-                            className="h-2 w-2 animate-pulse rounded-full bg-[#00A859]"
+                            className="relative flex h-2 w-2"
                             aria-hidden="true"
-                          />
+                          >
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00A859] opacity-75" />
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#00A859]" />
+                          </span>
                           {t.messages.streamingStatus}
                         </span>
                       ) : null}
                     </div>
 
                     {message.telemetry ? (
-                      <button
+                      <m.button
                         type="button"
+                        initial={{ opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 28,
+                        }}
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.97 }}
                         onClick={() => onSelectTelemetry(message.id)}
                         title={t.messages.inspectTurnTitle}
                         aria-pressed={isSelectedForInspector}
@@ -225,7 +288,7 @@ export function MessageList({
                           aria-hidden="true"
                         />
                         <span>{formatTelemetrySummary(message.telemetry, t)}</span>
-                      </button>
+                      </m.button>
                     ) : null}
                   </div>
 
@@ -274,17 +337,20 @@ export function MessageList({
                       </ReactMarkdown>
                     </div>
                   ) : message.isStreaming ? (
-                    <div
-                      className="space-y-2 py-1"
-                      aria-label={t.messages.generatingAriaLabel}
-                    >
-                      <div className="h-3.5 w-3/4 animate-pulse rounded bg-slate-200" />
-                      <div className="h-3.5 w-1/2 animate-pulse rounded bg-slate-200" />
-                    </div>
+                    <StreamingStageIndicator
+                      stages={t.messages.streamingStages}
+                      ariaLabel={t.messages.generatingAriaLabel}
+                    />
                   ) : null}
 
                   {message.citations && message.citations.length > 0 ? (
-                    <CitationPills citations={message.citations} locale={locale} />
+                    <m.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <CitationPills citations={message.citations} locale={locale} />
+                    </m.div>
                   ) : null}
                 </div>
               )}

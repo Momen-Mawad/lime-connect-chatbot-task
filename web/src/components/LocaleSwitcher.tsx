@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+import * as m from "motion/react-m";
 import { Globe } from "lucide-react";
 import { getDictionary, type UiLocale } from "@/lib/i18n";
 
@@ -15,6 +17,7 @@ export function LocaleSwitcher({
   compact = false,
 }: LocaleSwitcherProps) {
   const t = getDictionary(locale);
+  const pillLayoutId = useId();
 
   const options: ReadonlyArray<{
     code: UiLocale;
@@ -58,13 +61,21 @@ export function LocaleSwitcher({
             onClick={() => onChange(option.code)}
             aria-pressed={isActive}
             aria-label={option.ariaLabel}
-            className={`rounded-full px-2.5 py-1 font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] ${
+            className={`relative rounded-full px-2.5 py-1 font-semibold tracking-wide transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] ${
               isActive
-                ? "bg-[#047857] text-white"
-                : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                ? "text-white"
+                : "text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
             }`}
           >
-            {option.label}
+            {isActive ? (
+              <m.span
+                layoutId={pillLayoutId}
+                transition={{ type: "spring", stiffness: 520, damping: 36 }}
+                className="absolute inset-0 rounded-full bg-[#047857] shadow-2xs"
+                aria-hidden="true"
+              />
+            ) : null}
+            <span className="relative z-10">{option.label}</span>
           </button>
         );
       })}

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, LazyMotion } from "motion/react";
+import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import {
   Activity,
+  ExternalLink,
   MessageSquarePlus,
   SendHorizontal,
   Square,
@@ -363,7 +364,8 @@ export function ChatWorkspace() {
   const inspectorCitations: Citation[] = activeTurn?.citations ?? [];
 
   return (
-    <LazyMotion features={loadMotionFeatures} strict>
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures} strict>
       <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
         <a
           href="#main-content"
@@ -507,33 +509,35 @@ export function ChatWorkspace() {
 
                 <ul
                   aria-label={t.emptyState.sourcesListAriaLabel}
-                  className="mt-4 flex flex-wrap gap-2 text-xs text-slate-700"
+                  className="mt-4 flex flex-wrap gap-2 text-xs"
                 >
-                  <li className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 shadow-2xs">
+                  <li>
                     <a
                       href="https://faq.lime-connect.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono font-semibold text-[#065F46] underline-offset-2 hover:underline"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-[#065F46] shadow-2xs underline-offset-2 transition-colors hover:border-[#00A859] hover:bg-emerald-50/50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
                     >
-                      faq.lime-connect.com
+                      <span>{t.emptyState.faqSourceDesc}</span>
+                      <ExternalLink
+                        className="h-3 w-3 shrink-0 opacity-70"
+                        aria-hidden="true"
+                      />
                     </a>
-                    <span className="text-slate-600">
-                      — {t.emptyState.faqSourceDesc}
-                    </span>
                   </li>
-                  <li className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 shadow-2xs">
+                  <li>
                     <a
                       href="https://docs.lime-connect.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono font-semibold text-[#065F46] underline-offset-2 hover:underline"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-[#065F46] shadow-2xs underline-offset-2 transition-colors hover:border-[#00A859] hover:bg-emerald-50/50 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
                     >
-                      docs.lime-connect.com
+                      <span>{t.emptyState.docsSourceDesc}</span>
+                      <ExternalLink
+                        className="h-3 w-3 shrink-0 opacity-70"
+                        aria-hidden="true"
+                      />
                     </a>
-                    <span className="text-slate-600">
-                      — {t.emptyState.docsSourceDesc}
-                    </span>
                   </li>
                 </ul>
 
@@ -541,29 +545,52 @@ export function ChatWorkspace() {
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                     {t.emptyState.examplesHeading}
                   </h2>
-                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {EXAMPLE_PROMPTS_BY_LOCALE[locale].map((example) => (
-                      <button
-                        key={example.id}
-                        type="button"
-                        onClick={() => void submitQuestion(example.question)}
-                        disabled={isStreaming}
-                        className="group flex flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#00A859] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
-                      >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#065F46]">
-                            {example.label}
-                          </span>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase text-slate-700">
-                            {example.language}
-                          </span>
-                        </div>
-                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-700 group-hover:text-slate-900">
-                          {example.question}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <m.div
+                      key={locale}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    >
+                      {EXAMPLE_PROMPTS_BY_LOCALE[locale].map(
+                        (example, index) => (
+                          <m.button
+                            key={example.id}
+                            type="button"
+                            initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{
+                              duration: 0.28,
+                              delay: index * 0.045,
+                              ease: [0.16, 1, 0.3, 1],
+                            }}
+                            whileHover={{
+                              y: -3,
+                              transition: { duration: 0.16 },
+                            }}
+                            whileTap={{ scale: 0.985 }}
+                            onClick={() => void submitQuestion(example.question)}
+                            disabled={isStreaming}
+                            className="group flex flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-xs transition-colors hover:border-[#00A859] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
+                          >
+                            <div className="flex w-full items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-[#065F46]">
+                                {example.label}
+                              </span>
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase text-slate-700">
+                                {example.language}
+                              </span>
+                            </div>
+                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-700 group-hover:text-slate-900">
+                              {example.question}
+                            </p>
+                          </m.button>
+                        )
+                      )}
+                    </m.div>
+                  </AnimatePresence>
                 </div>
               </m.section>
             ) : (
@@ -607,25 +634,37 @@ export function ChatWorkspace() {
                 />
 
                 {isStreaming ? (
-                  <button
+                  <m.button
                     type="button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.96 }}
                     onClick={handleStopStreaming}
                     aria-label={t.composer.stopAriaLabel}
                     className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
                   >
                     <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                     <span>{t.composer.stopButton}</span>
-                  </button>
+                  </m.button>
                 ) : (
-                  <button
+                  <m.button
                     type="submit"
+                    whileHover={
+                      authLocked || inputValue.trim().length < 2
+                        ? undefined
+                        : { scale: 1.02 }
+                    }
+                    whileTap={
+                      authLocked || inputValue.trim().length < 2
+                        ? undefined
+                        : { scale: 0.96 }
+                    }
                     disabled={authLocked || inputValue.trim().length < 2}
                     aria-label={t.composer.sendAriaLabel}
                     className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#047857] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#065F46] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]"
                   >
                     <span>{t.composer.sendButton}</span>
                     <SendHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  </m.button>
                 )}
               </div>
             </form>
@@ -655,6 +694,7 @@ export function ChatWorkspace() {
         ) : null}
       </div>
     </div>
-  </LazyMotion>
+      </LazyMotion>
+    </MotionConfig>
   );
 }

@@ -108,16 +108,23 @@ function MetricRow({
       >
         {value}
       </dd>
-      {isTooltipOpen ? (
-        <div
-          id={tooltipId}
-          role="tooltip"
-          onClick={(event) => event.stopPropagation()}
-          className="absolute left-0 right-0 top-full z-50 mt-1 rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-[11px] font-normal normal-case leading-relaxed tracking-normal text-slate-100 shadow-lg"
-        >
-          {helpText}
-        </div>
-      ) : null}
+      <AnimatePresence>
+        {isTooltipOpen ? (
+          <m.div
+            key={tooltipId}
+            id={tooltipId}
+            role="tooltip"
+            initial={{ opacity: 0, y: 4, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 3, scale: 0.98 }}
+            transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(event) => event.stopPropagation()}
+            className="absolute left-0 right-0 top-full z-50 mt-1 rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-[11px] font-normal normal-case leading-relaxed tracking-normal text-slate-100 shadow-lg"
+          >
+            {helpText}
+          </m.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -528,16 +535,26 @@ export function EngineeringInspector({
                           {t.inspector.citationsHeading(citations.length)}
                         </button>
                       </h3>
-                      {activeTermId === "citation-scores" ? (
-                        <div
-                          id={citationsTooltipId}
-                          role="tooltip"
-                          onClick={(event) => event.stopPropagation()}
-                          className="absolute left-0 right-0 top-full z-50 mt-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-[11px] font-normal normal-case leading-relaxed tracking-normal text-slate-100 shadow-lg"
-                        >
-                          {t.inspector.termHelp.citationScores}
-                        </div>
-                      ) : null}
+                      <AnimatePresence>
+                        {activeTermId === "citation-scores" ? (
+                          <m.div
+                            key={citationsTooltipId}
+                            id={citationsTooltipId}
+                            role="tooltip"
+                            initial={{ opacity: 0, y: 4, scale: 0.97 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 3, scale: 0.98 }}
+                            transition={{
+                              duration: 0.15,
+                              ease: [0.16, 1, 0.3, 1],
+                            }}
+                            onClick={(event) => event.stopPropagation()}
+                            className="absolute left-0 right-0 top-full z-50 mt-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-[11px] font-normal normal-case leading-relaxed tracking-normal text-slate-100 shadow-lg"
+                          >
+                            {t.inspector.termHelp.citationScores}
+                          </m.div>
+                        ) : null}
+                      </AnimatePresence>
                     </div>
                     {citations.length === 0 ? (
                       <p className="mt-2 text-xs text-slate-600">
@@ -597,9 +614,16 @@ export function EngineeringInspector({
                                 className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
                                 aria-hidden="true"
                               >
-                                <div
+                                <m.div
+                                  key={`${telemetry.request_id}-${citation.url}-${idx}`}
+                                  initial={{ width: "0%" }}
+                                  animate={{ width: `${widthPct}%` }}
+                                  transition={{
+                                    duration: 0.55,
+                                    delay: 0.08 + idx * 0.06,
+                                    ease: [0.16, 1, 0.3, 1],
+                                  }}
                                   className="h-full rounded-full bg-[#00A859]"
-                                  style={{ width: `${widthPct}%` }}
                                 />
                               </div>
                             </li>
@@ -612,16 +636,23 @@ export function EngineeringInspector({
               )}
 
               <div className="relative rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                {activeArchHelp ? (
-                  <div
-                    id={architectureTooltipId}
-                    role="tooltip"
-                    onClick={(event) => event.stopPropagation()}
-                    className="absolute bottom-full left-0 right-0 z-50 mb-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-[11px] font-normal leading-relaxed text-slate-100 shadow-lg"
-                  >
-                    {activeArchHelp}
-                  </div>
-                ) : null}
+                <AnimatePresence>
+                  {activeArchHelp ? (
+                    <m.div
+                      key={activeTermId ?? "arch-tooltip"}
+                      id={architectureTooltipId}
+                      role="tooltip"
+                      initial={{ opacity: 0, y: 4, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 3, scale: 0.98 }}
+                      transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                      onClick={(event) => event.stopPropagation()}
+                      className="absolute bottom-full left-0 right-0 z-50 mb-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-[11px] font-normal leading-relaxed text-slate-100 shadow-lg"
+                    >
+                      {activeArchHelp}
+                    </m.div>
+                  ) : null}
+                </AnimatePresence>
                 <p className="flex items-center gap-1.5 font-semibold text-slate-900">
                   <Cpu className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
                   {t.inspector.architectureTitle}

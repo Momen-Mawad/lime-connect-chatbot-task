@@ -73,6 +73,7 @@ export interface UiDictionary {
     logAriaLabel: string;
     assistantName: string;
     streamingStatus: string;
+    streamingStages: readonly [string, string, string];
     generatingAriaLabel: string;
     inspectTurnTitle: string;
     errorHeading: string;
@@ -205,6 +206,11 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
       logAriaLabel: "Conversation history",
       assistantName: "Lime Connect Assistant",
       streamingStatus: "Streaming...",
+      streamingStages: [
+        "Searching official docs...",
+        "Ranking relevant passages...",
+        "Drafting grounded answer...",
+      ],
       generatingAriaLabel: "Generating grounded answer",
       inspectTurnTitle: "Inspect turn telemetry in Engineering Inspector",
       errorHeading: "Unable to complete this response",
@@ -389,6 +395,11 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
       logAriaLabel: "Gesprächsverlauf",
       assistantName: "Lime Connect Assistent",
       streamingStatus: "Wird gestreamt...",
+      streamingStages: [
+        "Offizielle Dokumentation wird durchsucht...",
+        "Relevante Passagen werden bewertet...",
+        "Belegte Antwort wird formuliert...",
+      ],
       generatingAriaLabel: "Belegte Antwort wird erstellt",
       inspectTurnTitle: "Antwort-Telemetrie im Engineering-Inspektor prüfen",
       errorHeading: "Antwort konnte nicht abgeschlossen werden",
