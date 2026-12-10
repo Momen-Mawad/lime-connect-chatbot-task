@@ -55,8 +55,9 @@ _DEFAULT_ENGINE_LOCK = threading.Lock()
 _DEFAULT_ENGINE: ChatbotEngine | None = None
 _SERVICE_VERSION = "0.1.0"
 # Part of the cache key. Bump whenever prompts or retrieval change what an answer looks like.
-PIPELINE_VERSION = "multi-intent-2"
+PIPELINE_VERSION = "page-intro-1"
 _MAX_CITATIONS = 3
+_INTRO_PAGES = 3  # only the best-ranked pages get their introduction added
 _FOLLOWUP_TOKEN_RE = re.compile(r"[a-zA-ZäöüßÄÖÜ0-9]+")
 _FOLLOWUP_PRONOUNS: frozenset[str] = frozenset(
     {
@@ -127,12 +128,17 @@ def _excerpt_parent_text(parent_text: str, child_text: str, max_chars: int = 500
     return parent_text[start:end]
 
 
-def _format_context(chunks: list[RetrievedChunk]) -> str:
+def _format_context(chunks: list[RetrievedChunk], intros: dict[str, tuple[str, str]]) -> str:
     sections: list[str] = []
+    retrieved = {item.chunk.parent_id for item in chunks}
+    pending = dict(intros)
     for idx, item in enumerate(chunks, start=1):
         c = item.chunk
         section = c.section_path or c.title
         excerpt = _excerpt_parent_text(c.parent_text, c.text)
+        intro = pending.pop(str(c.url), None)
+        if intro is not None and intro[0] not in retrieved:
+            excerpt = f"Page introduction:\n{intro[1]}\n\n{excerpt}"
         sections.append(
             f"[Source {idx}]\n"
             f"Title: {c.title}\n"
@@ -412,6 +418,10 @@ class ChatbotEngine:
             (text, vector, target) for (text, target), vector in zip(targets, vectors, strict=True)
         ]
 
+    def _build_context(self, chunks: list[RetrievedChunk]) -> str:
+        urls = list(dict.fromkeys(str(item.chunk.url) for item in chunks))
+        return _format_context(chunks, self._store.page_intros(urls[:_INTRO_PAGES]))
+
     def _search_and_merge(
         self,
         searches: Sequence[tuple[str, list[float], LanguageCode]],
@@ -543,7 +553,7 @@ class ChatbotEngine:
             with self._tracer.start_as_current_span("llm_generate"):
                 result = self._get_llm().generate_answer(
                     question,
-                    _format_context(outcome.chunks),
+                    self._build_context(outcome.chunks),
                     language,
                     model=effective_model,
                     **_history_kwargs(request),
@@ -892,7 +902,7 @@ class ChatbotEngine:
                     )
                     response = cast(ChatResponse, last)
                 else:
-                    context = _format_context(outcome.chunks)
+                    context = self._build_context(outcome.chunks)
                     llm = self._get_llm()
                     with self._tracer.start_as_current_span("llm_generate"):
                         llm_result = llm.generate_answer(
@@ -987,7 +997,7 @@ class ChatbotEngine:
             )
             return
 
-        context = _format_context(outcome.chunks)
+        context = self._build_context(outcome.chunks)
         final_result: LLMResult | None = None
         emitted_tokens = False
         llm = self._get_llm()

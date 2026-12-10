@@ -36,6 +36,7 @@ _CANDIDATE_POOL = 25
 _CROSS_LANG_TOP_N = 6
 _MAX_CROSS_LANG_SLOTS = 1
 _RERANK_CANDIDATES = 15
+_MAX_INTRO_CHARS = 900
 _HTTP_URL_ADAPTER = TypeAdapter(HttpUrl)
 
 _DDL_CHUNKS = """
@@ -307,6 +308,24 @@ class HybridIndexStore:
             tuple(chunk_ids),
         ).fetchall()
         return {row[0]: _row_to_chunk(row) for row in rows}
+
+    def page_intros(self, urls: Sequence[str]) -> dict[str, tuple[str, str]]:
+        """Map each URL to (parent_id, text) of its first section, when that one is short.
+
+        A page's opening usually says what it covers and how to get there, which its
+        later sections take for granted.
+        """
+        intros: dict[str, tuple[str, str]] = {}
+        with self._lock:
+            for url in urls:
+                row = self._conn.execute(
+                    "SELECT parent_id, parent_text FROM chunks "
+                    "WHERE url = ? ORDER BY rowid LIMIT 1",
+                    (url,),
+                ).fetchone()
+                if row is not None and len(str(row[1])) <= _MAX_INTRO_CHARS:
+                    intros[url] = (str(row[0]), str(row[1]))
+        return intros
 
     def _search_vector(
         self,

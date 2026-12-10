@@ -70,6 +70,10 @@ class _TopicStore:
         ]
         return hits, 1.0, 0.0
 
+    def page_intros(self, urls: Sequence[str]) -> dict[str, tuple[str, str]]:
+        _ = urls
+        return {}
+
     def count(self) -> tuple[int, int]:
         return 10, 10
 

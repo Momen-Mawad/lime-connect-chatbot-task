@@ -22,7 +22,7 @@ from evals.judge import (
     select_judge_model,
 )
 from src.config import Settings, get_settings
-from src.rag.engine import ChatbotEngine, _format_context
+from src.rag.engine import ChatbotEngine
 from src.rag.guardrails import classify_pre_route
 from src.schemas.models import (
     ChatRequest,
@@ -213,7 +213,7 @@ def _measure_streaming_ttft_p50(
 
     for idx, case in enumerate(probe_cases):
         ret = retrieval_by_id[case.id]
-        context = _format_context(ret.chunks)
+        context = engine._build_context(ret.chunks)
         final_cost = 0.0
         ttft_ms = 0.0
         for attempt in range(3):

@@ -74,6 +74,10 @@ class _FakeStore:
         hits = self._responses.pop(0) if self._responses else []
         return hits, 4.2, 0.0
 
+    def page_intros(self, urls: Sequence[str]) -> dict[str, tuple[str, str]]:
+        _ = urls
+        return {}
+
     def count(self) -> tuple[int, int]:
         return 10, 10
 
