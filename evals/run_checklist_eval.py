@@ -23,9 +23,11 @@ from evals.checklist import (
     ChecklistCase,
     LLMJudge,
     NullCache,
+    build_answer_fn,
     ensure_judge_independent,
     evaluate_case,
     load_checklist,
+    summarize_by_category,
 )
 from src.config import Settings, resolve_index_dir
 from src.rag.engine import ChatbotEngine
@@ -103,9 +105,15 @@ def run(paths: Sequence[Path], label: str, max_usd: float, context_dir: Path | N
                 report["sets"][dataset.version] = {
                     "passed": passed,
                     "total": len(rows),
+                    "categories": summarize_by_category(rows),
                     "cases": rows,
                 }
                 print(f"== {dataset.version}: {passed}/{len(rows)}")
+                for name, stats in report["sets"][dataset.version]["categories"].items():
+                    print(
+                        f"   {name}: {stats['passed']}/{stats['total']} cases, "
+                        f"{stats['facts_present']}/{stats['facts_total']} facts"
+                    )
         finally:
             chatbot.get_default_engine = original_get_engine
             engine.close()
@@ -125,7 +133,9 @@ def _run_case(
 ) -> tuple[dict[str, Any], float]:
     _RecordingClient.last.context = ""
     _RecordingEngine.last.response = None
-    result = evaluate_case(case, chatbot.answer, judge)
+    engine = chatbot.get_default_engine()
+    answer_fn = build_answer_fn(case, lambda request: engine.ask(request).answer, chatbot.answer)
+    result = evaluate_case(case, answer_fn, judge)
     response: ChatResponse | None = _RecordingEngine.last.response
     context: str = _RecordingClient.last.context
     if context_dir is not None:
@@ -136,6 +146,8 @@ def _run_case(
     row = result.model_dump()
     row.update(
         question=case.question,
+        category=case.category,
+        fact_count=len(case.required_facts),
         pipeline_path=response.telemetry.pipeline_path.value if response else None,
         total_ms=round(response.telemetry.total_ms) if response else None,
         answer_cost_usd=round(answer_cost, 6),

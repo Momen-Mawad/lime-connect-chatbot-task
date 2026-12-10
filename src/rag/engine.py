@@ -10,7 +10,7 @@ from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from openai import OpenAIError
 
@@ -20,6 +20,7 @@ from src.rag.guardrails import (
     classify_pre_route,
     get_abstention_message,
     get_upstream_error_message,
+    strip_injected_instructions,
 )
 from src.rag.llm_client import LLMResult, OpenRouterClient
 from src.rag.telemetry import TelemetryLogger, get_tracer
@@ -33,6 +34,8 @@ from src.schemas.models import (
     LanguageCode,
     PipelinePath,
     RetrievedChunk,
+    SearchQueries,
+    SubQuery,
     TelemetryMetrics,
 )
 from src.utils.language import detect_language, normalize_aliases
@@ -43,8 +46,10 @@ _DEFAULT_ENGINE_LOCK = threading.Lock()
 _DEFAULT_ENGINE: ChatbotEngine | None = None
 _SERVICE_VERSION = "0.1.0"
 # Part of the cache key. Bump whenever prompts or retrieval change what an answer looks like.
-PIPELINE_VERSION = "bilingual-2"
+PIPELINE_VERSION = "multi-intent-1"
 _MAX_CITATIONS = 3
+# Context slots guaranteed to each question of a multi-question message.
+_MIN_SLOTS_PER_PART = 5
 _FOLLOWUP_TOKEN_RE = re.compile(r"[a-zA-ZäöüßÄÖÜ0-9]+")
 _FOLLOWUP_PRONOUNS: frozenset[str] = frozenset(
     {
@@ -92,6 +97,7 @@ class _RetrievalOutcome:
     extra_prompt_tokens: int
     extra_completion_tokens: int
     extra_cost_usd: float
+    sub_questions: tuple[str, ...] = ()
 
 
 def _excerpt_parent_text(parent_text: str, child_text: str, max_chars: int = 5000) -> str:
@@ -147,6 +153,70 @@ def _merge_bilingual_results(
     other = [item for item in ordered.values() if item.chunk.language != language]
     other_count = min(len(other), max(cross_language_slots, top_k - len(same)))
     return same[: top_k - other_count] + other[:other_count]
+
+
+def _merge_part_results(
+    part_lists: Sequence[Sequence[Sequence[RetrievedChunk]]],
+    language: LanguageCode,
+    *,
+    top_k: int,
+    cross_language_slots: int,
+) -> list[RetrievedChunk]:
+    """Give every sub-question its own context slots, so a strong topic cannot crowd out."""
+    slots = max(_MIN_SLOTS_PER_PART, top_k // len(part_lists))
+    taken: dict[str, RetrievedChunk] = {}
+    for result_lists in part_lists:
+        fresh = [
+            [item for item in hits if item.chunk.parent_id not in taken] for hits in result_lists
+        ]
+        merged = _merge_bilingual_results(
+            fresh,
+            language,
+            top_k=slots,
+            cross_language_slots=max(1, cross_language_slots * slots // top_k),
+        )
+        taken.update((item.chunk.parent_id, item) for item in merged)
+    return list(taken.values())
+
+
+def _answer_kwargs(request: ChatRequest, outcome: _RetrievalOutcome) -> dict[str, Any]:
+    """Optional answer-model arguments; a plain single question passes none."""
+    kwargs: dict[str, Any] = {}
+    if request.history:
+        kwargs["history"] = request.history[-4:]
+    if outcome.sub_questions:
+        kwargs["sub_questions"] = outcome.sub_questions
+    return kwargs
+
+
+def _drop_injected_instructions(request: ChatRequest) -> ChatRequest:
+    cleaned = strip_injected_instructions(request.question)
+    if not cleaned or cleaned == request.question:
+        return request
+    return request.model_copy(update={"question": cleaned})
+
+
+def _plan_searches(
+    queries: SearchQueries, language: LanguageCode
+) -> tuple[list[SubQuery], list[tuple[str, LanguageCode, int]]]:
+    """Return the sub-questions (empty for a single question) and the searches to run.
+
+    Each search is (text, document language, sub-question index). A sub-question is
+    searched like a single question: its own wording plus both rewrites.
+    """
+    usable = [p for p in queries.parts if p.en.strip() or p.de.strip()]
+    parts = usable if len(usable) > 1 else []
+    pairs: Sequence[SubQuery | SearchQueries] = parts or (
+        [queries] if queries.en.strip() or queries.de.strip() else usable
+    )
+    other = LanguageCode.EN if language == LanguageCode.DE else LanguageCode.DE
+    targets: list[tuple[str, LanguageCode, int]] = []
+    for index, pair in enumerate(pairs):
+        own = parts[index].question.strip() if parts else ""
+        candidates = [(own, language)]
+        candidates += [(pair.for_language(t), t) for t in (language, other)]
+        targets += [(normalize_aliases(text), t, index) for text, t in candidates if text]
+    return parts, targets
 
 
 def _select_citations(
@@ -371,12 +441,17 @@ class ChatbotEngine:
     ) -> _RetrievalOutcome:
         """Search with English and German rewrites, plus the original standalone question.
 
+        A message with several questions is searched per question instead, using the
+        rewrites only, and each question keeps its own context slots.
+
         `history` is non-empty only for follow-ups, whose raw text is not searchable on
         its own; it is then used only if the rewrite yields nothing.
         """
         llm = self._get_llm()
-        other = LanguageCode.EN if language == LanguageCode.DE else LanguageCode.DE
         searches: list[tuple[str, list[float], LanguageCode]] = []
+        parts: list[SubQuery] = []
+        # Sub-question index of each entry in `searches` (multi-question messages only).
+        owners: list[int] = []
         prompt_tokens, completion_tokens, cost_usd = 0, 0, 0.0
 
         with self._tracer.start_as_current_span("query_rewrite"):
@@ -384,24 +459,23 @@ class ChatbotEngine:
                 queries, prompt_tokens, completion_tokens, cost_usd = llm.rewrite_query(
                     question, language, history
                 )
-                targets = [
-                    (normalize_aliases(text), target)
-                    for target in (language, other)
-                    if (text := queries.for_language(target))
-                ]
+                parts, targets = _plan_searches(queries, language)
                 if targets:
                     with ThreadPoolExecutor(max_workers=len(targets)) as pool:
-                        vectors = list(pool.map(llm.embed, [text for text, _ in targets]))
+                        vectors = list(pool.map(llm.embed, [text for text, _, _ in targets]))
                     searches = [
                         (text, vector, target)
-                        for (text, target), vector in zip(targets, vectors, strict=True)
+                        for (text, target, _), vector in zip(targets, vectors, strict=True)
                     ]
+                    owners = [index for _, _, index in targets]
             except (OpenAIError, RuntimeError):
                 logger.warning(
                     "Query rewrite failed; falling back to the original query", exc_info=True
                 )
 
-        if not history or not searches:
+        if not searches:
+            parts = []
+        if not parts and (not history or not searches):
             normalized = normalize_aliases(question)
             vector = original_vec or llm.embed(normalized)
             searches.insert(0, (normalized, vector, language))
@@ -421,12 +495,23 @@ class ChatbotEngine:
                 retrieval_ms += search_ms
                 rerank_ms += search_rerank_ms
 
-        chunks = _merge_bilingual_results(
-            result_lists,
-            language,
-            top_k=self._settings.retrieval_top_k,
-            cross_language_slots=self._settings.cross_language_slots,
-        )
+        if parts:
+            chunks = _merge_part_results(
+                [
+                    [hits for hits, owner in zip(result_lists, owners, strict=True) if owner == i]
+                    for i in range(len(parts))
+                ],
+                language,
+                top_k=self._settings.retrieval_top_k,
+                cross_language_slots=self._settings.cross_language_slots,
+            )
+        else:
+            chunks = _merge_bilingual_results(
+                result_lists,
+                language,
+                top_k=self._settings.retrieval_top_k,
+                cross_language_slots=self._settings.cross_language_slots,
+            )
         first_best = max((c.score for c in result_lists[0]), default=0.0)
         best = max((c.score for c in chunks), default=0.0)
         if not chunks or best < self._settings.abstention_threshold:
@@ -444,6 +529,7 @@ class ChatbotEngine:
             extra_prompt_tokens=prompt_tokens,
             extra_completion_tokens=completion_tokens,
             extra_cost_usd=cost_usd,
+            sub_questions=tuple(p.question or p.en or p.de for p in parts),
         )
 
     def _prepare_rag_context(
@@ -602,7 +688,9 @@ class ChatbotEngine:
         use_reranker = (
             self._settings.reranker_enabled if reranker_override is None else reranker_override
         )
-        language = request.language_hint or detect_language(request.question)
+        language = request.language_hint or detect_language(
+            _drop_injected_instructions(request).question
+        )
 
         with self._tracer.start_as_current_span("chatbot.ask"):
             pre_path, pre_answer = classify_pre_route(request.question, language)
@@ -618,6 +706,7 @@ class ChatbotEngine:
                 self._telemetry.log(response.telemetry)
                 return response
 
+            request = _drop_injected_instructions(request)
             try:
                 early_response, outcome, query_vec = self._prepare_rag_context(
                     request=request,
@@ -638,21 +727,13 @@ class ChatbotEngine:
                 context = _format_context(outcome.chunks)
                 llm = self._get_llm()
                 with self._tracer.start_as_current_span("llm_generate"):
-                    if request.history:
-                        llm_result = llm.generate_answer(
-                            request.question,
-                            context,
-                            language,
-                            model=effective_model,
-                            history=request.history[-4:],
-                        )
-                    else:
-                        llm_result = llm.generate_answer(
-                            request.question,
-                            context,
-                            language,
-                            model=effective_model,
-                        )
+                    llm_result = llm.generate_answer(
+                        request.question,
+                        context,
+                        language,
+                        model=effective_model,
+                        **_answer_kwargs(request, outcome),
+                    )
 
                 response = self._finalize_response(
                     request=request,
@@ -713,21 +794,12 @@ class ChatbotEngine:
         final_result: LLMResult | None = None
         emitted_tokens = False
         llm = self._get_llm()
-        token_stream = (
-            llm.stream_answer(
-                request.question,
-                context,
-                language,
-                model=effective_model,
-                history=request.history[-4:],
-            )
-            if request.history
-            else llm.stream_answer(
-                request.question,
-                context,
-                language,
-                model=effective_model,
-            )
+        token_stream = llm.stream_answer(
+            request.question,
+            context,
+            language,
+            model=effective_model,
+            **_answer_kwargs(request, outcome),
         )
         for token_chunk, maybe_result in token_stream:
             if token_chunk:
@@ -768,7 +840,9 @@ class ChatbotEngine:
         request_id = uuid.uuid4().hex
         effective_model = self._settings.chatbot_model
         use_reranker = self._settings.reranker_enabled
-        language = request.language_hint or detect_language(request.question)
+        language = request.language_hint or detect_language(
+            _drop_injected_instructions(request).question
+        )
 
         pre_path, pre_answer = classify_pre_route(request.question, language)
         if pre_path is not None and pre_answer is not None:
@@ -787,6 +861,7 @@ class ChatbotEngine:
             )
             return
 
+        request = _drop_injected_instructions(request)
         try:
             yield from self._stream_rag_completion(
                 request=request,

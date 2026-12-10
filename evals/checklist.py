@@ -7,7 +7,7 @@ import re
 import sqlite3
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 from openai.types.chat import ChatCompletionMessageParam
@@ -19,7 +19,7 @@ from src.config import Settings
 from src.rag.cache import QueryCache
 from src.rag.guardrails import get_upstream_error_message
 from src.rag.llm_client import estimate_cost_usd
-from src.schemas.models import ChatResponse, LanguageCode
+from src.schemas.models import ChatRequest, ChatResponse, ChatTurn, LanguageCode
 
 # One fixed judge for every candidate so scores are comparable across runs.
 JUDGE_MODEL = "google/gemini-4-hydrogen"
@@ -42,6 +42,8 @@ class ChecklistCase(BaseModel):
     forbidden_claims: list[str] = Field(default_factory=list)
     source_urls: list[str] = Field(default_factory=list)
     reference_answer: str = ""
+    # Frozen earlier turns; only the reply to `question` is graded.
+    history: list[ChatTurn] = Field(default_factory=list)
 
 
 class ChecklistSet(BaseModel):
@@ -210,6 +212,31 @@ def evaluate_case(case: ChecklistCase, answer_fn: Callable[[str], str], judge: J
     )
 
 
+def build_answer_fn(
+    case: ChecklistCase,
+    ask: Callable[[ChatRequest], str],
+    single_turn: Callable[[str], str],
+) -> Callable[[str], str]:
+    """Single-turn cases use `chatbot.answer`; multi-turn cases need the history-aware API."""
+    if not case.history:
+        return single_turn
+    return lambda question: ask(ChatRequest(question=question, history=case.history))
+
+
+def summarize_by_category(rows: Sequence[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Passed cases and present facts per category."""
+    summary: dict[str, dict[str, int]] = {}
+    for row in rows:
+        entry = summary.setdefault(
+            row["category"], {"passed": 0, "total": 0, "facts_present": 0, "facts_total": 0}
+        )
+        entry["passed"] += int(row["score"]["passed"])
+        entry["total"] += 1
+        entry["facts_present"] += row["fact_count"] - len(row["score"]["missing_facts"])
+        entry["facts_total"] += row["fact_count"]
+    return summary
+
+
 def load_reference_text(index_db: Path, urls: Sequence[str]) -> str:
     """Read the indexed page text for the case's source URLs (read-only)."""
     if not urls:
@@ -260,7 +287,10 @@ def build_judge_messages(
     )
     facts = "\n".join(f"{i}. {f}" for i, f in enumerate(case.required_facts, start=1))
     forbidden = "\n".join(f"{i}. {f}" for i, f in enumerate(case.forbidden_claims, start=1))
+    turns = "\n".join(f"{turn.role.upper()}: {turn.content}" for turn in case.history)
+    conversation = f"<earlier_turns>\n{turns}\n</earlier_turns>\n" if turns else ""
     user = (
+        f"{conversation}"
         f"<question>{case.question}</question>\n"
         f"<expected_language>{case.lang.value}</expected_language>\n"
         f"<required_facts>\n{facts}\n</required_facts>\n"

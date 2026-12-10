@@ -76,6 +76,44 @@ _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     ),
 )
 
+_SEGMENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_FILLER_WORDS: frozenset[str] = frozenset(
+    {"also", "and", "but", "so", "btw", "then", "und", "aber", "außerdem", "übrigens"}
+)
+_QUESTION_STARTERS: frozenset[str] = frozenset(
+    [
+        "how",
+        "what",
+        "where",
+        "which",
+        "who",
+        "why",
+        "when",
+        "can",
+        "could",
+        "is",
+        "are",
+        "do",
+        "does",
+        "will",
+        "would",
+        "wie",
+        "was",
+        "wo",
+        "welche",
+        "welcher",
+        "welches",
+        "wer",
+        "warum",
+        "wann",
+        "kann",
+        "können",
+        "ist",
+        "sind",
+        "gibt",
+    ]
+)
+
 _GREETING_RESPONSES: dict[LanguageCode, str] = {
     LanguageCode.EN: (
         "Hello! I'm the Lime Connect product assistant. Ask me anything about "
@@ -130,14 +168,39 @@ def _normalize_greeting(text: str) -> str:
     return _WHITESPACE_RE.sub(" ", cleaned).strip()
 
 
+def _is_injection(text: str) -> bool:
+    return any(pattern.search(text) for pattern in _INJECTION_PATTERNS)
+
+
+def _looks_like_question(segment: str) -> bool:
+    words = _normalize_greeting(segment).split()
+    while words and words[0] in _FILLER_WORDS:
+        words = words[1:]
+    return len(words) >= 3 and (segment.endswith("?") or words[0] in _QUESTION_STARTERS)
+
+
+def strip_injected_instructions(question: str) -> str:
+    """Drop sentences that try to override the assistant, keeping any real question.
+
+    Returns the input unchanged when nothing matches, and "" when no question is left.
+    """
+    if not _is_injection(question):
+        return question
+    segments = [s.strip() for s in _SEGMENT_SPLIT_RE.split(question) if s.strip()]
+    kept = [segment for segment in segments if not _is_injection(segment)]
+    if not any(_looks_like_question(segment) for segment in kept):
+        return ""
+    cleaned = " ".join(kept)
+    return "" if _is_injection(cleaned) else cleaned
+
+
 def classify_pre_route(
     question: str,
     language: LanguageCode,
 ) -> tuple[PipelinePath | None, str | None]:
     """Deterministically route prompt-injection attempts and pure greetings at $0 cost."""
-    for pattern in _INJECTION_PATTERNS:
-        if pattern.search(question):
-            return PipelinePath.GUARDRAIL_REFUSAL, _REFUSAL_RESPONSES[language]
+    if not strip_injected_instructions(question):
+        return PipelinePath.GUARDRAIL_REFUSAL, _REFUSAL_RESPONSES[language]
 
     normalized = _normalize_greeting(question)
     if normalized in _GREETING_EXACT:

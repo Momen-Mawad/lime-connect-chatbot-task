@@ -12,15 +12,23 @@ from evals.checklist import (
     ChecklistCase,
     JudgeVerdict,
     NullCache,
+    build_answer_fn,
     ensure_judge_independent,
     evaluate_case,
     load_checklist,
     parse_verdict,
     resolve_judge_endpoint,
     score_case,
+    summarize_by_category,
 )
 from src.rag.guardrails import get_upstream_error_message
-from src.schemas.models import ChatRequest, ChatResponse, LanguageCode, PipelinePath
+from src.schemas.models import (
+    ChatRequest,
+    ChatResponse,
+    ChatTurn,
+    LanguageCode,
+    PipelinePath,
+)
 
 
 def _case() -> ChecklistCase:
@@ -195,3 +203,43 @@ def test_datasets_load_and_holdout_does_not_repeat_known_questions() -> None:
         assert _norm(case.question) not in known
         assert all(url not in known for url in case.source_urls)
         assert case.category == "not_documented" or case.source_urls
+
+
+def test_stress_sets_cover_every_category_in_both_splits() -> None:
+    dev = load_checklist(Path("evals/stress_dev_v1.json"))
+    held = load_checklist(Path("evals/stress_heldout_v1.json"))
+    doc_categories = {c.category for c in dev.cases}
+    assert doc_categories == {c.category for c in held.cases}
+    assert len(doc_categories) == 10
+    cases = [*dev.cases, *held.cases]
+    assert 60 <= len(cases) <= 80
+    assert len({c.id for c in cases}) == len(cases)
+    assert len({c.question for c in dev.cases} & {c.question for c in held.cases}) <= 1
+    for case in cases:
+        ChatRequest(question=case.question, history=case.history)
+
+
+def test_case_with_history_is_answered_with_its_frozen_turns() -> None:
+    seen: list[ChatRequest] = []
+
+    def ask(request: ChatRequest) -> str:
+        seen.append(request)
+        return "Fact A and Fact B."
+
+    case = _case().model_copy(update={"history": [ChatTurn(role="user", content="Earlier")]})
+    answer_fn = build_answer_fn(case, ask, lambda _q: "single-turn path")
+    assert answer_fn(case.question) == "Fact A and Fact B."
+    assert [turn.content for turn in seen[0].history] == ["Earlier"]
+    assert build_answer_fn(_case(), ask, lambda _q: "single-turn path")("q") == "single-turn path"
+
+
+def test_summary_counts_cases_and_facts_per_category() -> None:
+    rows = [
+        {"category": "a", "score": {"passed": True, "missing_facts": []}, "fact_count": 2},
+        {"category": "a", "score": {"passed": False, "missing_facts": ["x"]}, "fact_count": 3},
+        {"category": "b", "score": {"passed": True, "missing_facts": []}, "fact_count": 1},
+    ]
+    assert summarize_by_category(rows) == {
+        "a": {"passed": 1, "total": 2, "facts_present": 4, "facts_total": 5},
+        "b": {"passed": 1, "total": 1, "facts_present": 1, "facts_total": 1},
+    }

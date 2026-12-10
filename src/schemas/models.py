@@ -165,15 +165,34 @@ class StructuredLLMAnswer(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0)
 
 
-class SearchQueries(BaseModel):
-    """Search queries for one question in both documentation languages."""
+MAX_SUB_QUESTIONS = 5
 
+
+class _BilingualQuery(BaseModel):
     en: str = ""
     de: str = ""
 
     def for_language(self, language: LanguageCode) -> str:
         """Return the stripped query for a language, or an empty string."""
         return (self.de if language == LanguageCode.DE else self.en).strip()
+
+
+class SubQuery(_BilingualQuery):
+    """One independent question inside a message, with its own search queries."""
+
+    question: str = ""
+
+
+class SearchQueries(_BilingualQuery):
+    """Search queries for a message: one pair, or `parts` when it asks several things."""
+
+    parts: list[SubQuery] = Field(default_factory=list)
+
+    @field_validator("parts")
+    @classmethod
+    def cap_parts(_cls, value: list[SubQuery]) -> list[SubQuery]:
+        """Bound retrieval work and context size per message."""
+        return value[:MAX_SUB_QUESTIONS]
 
 
 class RetrievedChunk(BaseModel):
