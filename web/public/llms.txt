@@ -1,0 +1,22 @@
+# Lime Connect Product Assistant
+
+> Bilingual (English & German) Retrieval-Augmented Generation (RAG) assistant grounded exclusively in official Lime Connect FAQ and product documentation.
+
+## Knowledge Sources
+
+- [Lime Connect FAQ (EN & DE)](https://faq.lime-connect.com/): Official product answers, channel limits, account rules, and operational workflows.
+- [Lime Connect Docs (EN & DE)](https://docs.lime-connect.com/): Technical setup guides, Widget Editor configuration, AI Automation Hub, WhatsApp Campaigns, and API documentation.
+
+## API Endpoints
+
+- `GET /api/v1/health`: Public readiness probe returning indexed SQLite FTS5 & Qdrant Local chunk counts, active model, and service version.
+- `GET /api/v1/auth/status`: Reports whether demo passphrase protection is active and whether the current session cookie is authenticated.
+- `POST /api/v1/auth/verify`: Verifies the demo passphrase and issues a 30-day `HttpOnly` session cookie.
+- `POST /api/v1/chat`: Synchronous bilingual RAG endpoint accepting `{ question, language_hint?, include_citations?, bypass_cache? }` and returning `answer`, `language`, `citations`, and `telemetry`.
+- `POST /api/v1/chat/stream`: Server-Sent Events (SSE) streaming endpoint emitting `token`, `citations`, `done`, and `error` events.
+
+## Architecture & Grounding Guarantees
+
+- Hybrid retrieval combining SQLite FTS5 (`unicode61`) lexical search, Qdrant Local multilingual dense vectors, Reciprocal Rank Fusion (RRF), and bidirectional legacy `"Userlike"` alias normalization.
+- Deterministic pre-LLM cache & guardrail routing with grounded abstention when documentation confidence is below threshold.
+- Full per-turn engineering telemetry (`pipeline_path`, `model`, `cache_hit`, `retrieval_ms`, `rerank_ms`, `ttft_ms`, `llm_ms`, `total_ms`, token counts, and estimated USD cost).
