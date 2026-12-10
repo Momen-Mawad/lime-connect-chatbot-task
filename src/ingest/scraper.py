@@ -20,6 +20,144 @@ FAQ_SITEMAP_URL = "https://faq.lime-connect.com/sitemap.xml"
 DOCS_SITEMAP_URL = "https://docs.lime-connect.com/sitemap.xml"
 
 _EXCLUDED_LOCALE_PREFIXES: tuple[str, ...] = ("/nl", "/es", "/fr", "/it", "/pt")
+_EXCLUDED_SLUG_RE = re.compile(
+    r"(?:^|[-_/])(?:espanol|español|francais|français|italiano|nederlands|portugues|português)(?:$|[-_/])",
+    re.IGNORECASE,
+)
+_EXCLUDED_UI_LANG_PREFIXES: tuple[str, ...] = ("es", "fr", "it", "nl", "pt")
+_NON_EN_DE_TITLE_RE = re.compile(
+    r"\b(?:español|français|italiano|nederlands|português|información|informações|informations|informazioni|informatie)\b",
+    re.IGNORECASE,
+)
+_GERMAN_TITLE_SLUG_RE = re.compile(
+    r"(?:^|[-_/])(?:deutsch)(?:$|[-_/])|informationen\s+in\s+deutsch",
+    re.IGNORECASE,
+)
+_URL_STRIP_RE = re.compile(r"https?://\S+")
+_ALPHA_WORD_RE = re.compile(r"[a-zA-Záéíóúñçàèìòùäöüß]+")
+_NON_EN_DE_STOPWORDS: dict[str, frozenset[str]] = {
+    "es": frozenset(
+        {
+            "que",
+            "para",
+            "los",
+            "las",
+            "por",
+            "una",
+            "como",
+            "más",
+            "pero",
+            "sus",
+            "del",
+            "sobre",
+            "esta",
+            "este",
+            "nuestra",
+            "nuestro",
+        }
+    ),
+    "fr": frozenset(
+        {
+            "les",
+            "des",
+            "pour",
+            "avec",
+            "une",
+            "dans",
+            "qui",
+            "que",
+            "sur",
+            "vous",
+            "nous",
+            "est",
+            "sont",
+            "pas",
+            "votre",
+            "notre",
+        }
+    ),
+    "it": frozenset(
+        {
+            "che",
+            "per",
+            "gli",
+            "una",
+            "sono",
+            "come",
+            "della",
+            "delle",
+            "degli",
+            "nella",
+            "vostro",
+            "nostro",
+            "anche",
+            "questo",
+            "questa",
+        }
+    ),
+    "nl": frozenset(
+        {
+            "het",
+            "een",
+            "van",
+            "voor",
+            "met",
+            "zijn",
+            "naar",
+            "niet",
+            "ook",
+            "dat",
+            "deze",
+            "jouw",
+            "onze",
+            "kunnen",
+            "worden",
+        }
+    ),
+    "pt": frozenset(
+        {
+            "para",
+            "que",
+            "uma",
+            "como",
+            "mais",
+            "seus",
+            "suas",
+            "dos",
+            "das",
+            "você",
+            "nossa",
+            "nosso",
+            "sobre",
+            "pelo",
+            "pela",
+        }
+    ),
+}
+_EN_DE_CORE_WORDS: frozenset[str] = frozenset(
+    {
+        "the",
+        "and",
+        "is",
+        "are",
+        "for",
+        "with",
+        "you",
+        "your",
+        "can",
+        "to",
+        "der",
+        "die",
+        "das",
+        "und",
+        "ist",
+        "sind",
+        "für",
+        "mit",
+        "sie",
+        "können",
+    }
+)
 _SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 _TITLE_SUFFIX_RE = re.compile(r"\s*[|\-–]\s*(?:Lime Connect|Userlike).*$", re.IGNORECASE)
 _MULTI_BLANK_RE = re.compile(r"\n{3,}")
@@ -42,20 +180,55 @@ class ScrapedPage:
 
 
 def _is_supported_locale_url(url: str) -> bool:
-    """Return True for EN and DE URLs; exclude nl/es/fr/it/pt locales."""
+    """Return True for EN and DE URLs; exclude nl/es/fr/it/pt locales and slugs."""
     path = urlparse(url).path.rstrip("/") or "/"
     for prefix in _EXCLUDED_LOCALE_PREFIXES:
         if path == prefix or path.startswith(f"{prefix}/"):
             return False
-    return True
+    return _EXCLUDED_SLUG_RE.search(path) is None
 
 
-def _infer_source_and_language(url: str, ui_lang: str = "") -> tuple[SourceType, LanguageCode]:
-    """Infer source domain and EN/DE language from URL path and metadata."""
+def _is_non_en_de_page(title: str, body_md: str, ui_lang: str) -> bool:
+    """Detect Spanish, French, Italian, Dutch, or Portuguese pages by metadata, title, or text."""
+    lowered_ui = ui_lang.strip().lower()
+    if any(
+        lowered_ui == code or lowered_ui.startswith(f"{code}-") or lowered_ui.startswith(f"{code}_")
+        for code in _EXCLUDED_UI_LANG_PREFIXES
+    ):
+        return True
+    if _NON_EN_DE_TITLE_RE.search(title) or _NON_EN_DE_TITLE_RE.search(body_md[:300]):
+        return True
+
+    stripped_body = _URL_STRIP_RE.sub(" ", f"{title}\n{body_md[:2500]}").lower()
+    words = _ALPHA_WORD_RE.findall(stripped_body)
+    if len(words) < 12:
+        return False
+
+    en_de_hits = sum(1 for w in words if w in _EN_DE_CORE_WORDS)
+    min_hits = 4 if len(words) < 30 else 8
+    for stopwords in _NON_EN_DE_STOPWORDS.values():
+        hits = sum(1 for w in words if w in stopwords)
+        if hits >= min_hits and hits / len(words) >= 0.08 and hits > en_de_hits:
+            return True
+    return False
+
+
+def _infer_source_and_language(
+    url: str,
+    ui_lang: str = "",
+    title: str = "",
+) -> tuple[SourceType, LanguageCode]:
+    """Infer source domain and EN/DE language from URL path, title, and metadata."""
     parsed = urlparse(url)
     source = SourceType.FAQ if "faq." in parsed.netloc else SourceType.DOCS
     path = parsed.path.rstrip("/")
-    if path == "/de" or path.startswith("/de/") or ui_lang.lower().startswith("de"):
+    if (
+        path == "/de"
+        or path.startswith("/de/")
+        or ui_lang.lower().startswith("de")
+        or _GERMAN_TITLE_SLUG_RE.search(path) is not None
+        or _GERMAN_TITLE_SLUG_RE.search(title) is not None
+    ):
         return source, LanguageCode.DE
     return source, LanguageCode.EN
 
@@ -339,10 +512,13 @@ def parse_notaku_page(url: str, html: str) -> ScrapedPage | None:
     if len(body_md) < 25:
         return None
 
-    markdown = body_md if body_md.startswith("# ") else f"# {title}\n\n{body_md}"
     ui_lang = page_props.get("userInterfaceLanguage")
     ui_lang_str = ui_lang if isinstance(ui_lang, str) else ""
-    source, language = _infer_source_and_language(url, ui_lang_str)
+    if _is_non_en_de_page(title, body_md, ui_lang_str):
+        return None
+
+    markdown = body_md if body_md.startswith("# ") else f"# {title}\n\n{body_md}"
+    source, language = _infer_source_and_language(url, ui_lang_str, title=title)
 
     return ScrapedPage(
         url=url,

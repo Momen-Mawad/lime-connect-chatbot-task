@@ -152,7 +152,7 @@ async def _run_smoke_queries(
     return tuple(hits)
 
 
-def _atomic_swap_release(data_dir: Path, staging_dir: Path, keep_releases: int = 2) -> Path:
+def _atomic_swap_release(data_dir: Path, staging_dir: Path, keep_releases: int = 1) -> Path:
     """Promote staging_dir into releases/<ts> and atomically swap data_dir/current."""
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     releases_dir = data_dir / "releases"

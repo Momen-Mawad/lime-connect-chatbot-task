@@ -289,6 +289,7 @@ export async function sendChatSync(
       language_hint: request.language_hint ?? null,
       include_citations: request.include_citations ?? true,
       bypass_cache: request.bypass_cache ?? false,
+      history: request.history ?? [],
     }),
     signal,
   });
@@ -341,6 +342,7 @@ export async function streamChat(
       language_hint: request.language_hint ?? null,
       include_citations: request.include_citations ?? true,
       bypass_cache: request.bypass_cache ?? false,
+      history: request.history ?? [],
     }),
     signal,
   });

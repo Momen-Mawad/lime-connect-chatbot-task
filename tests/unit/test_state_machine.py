@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,6 +20,7 @@ from src.rag.telemetry import TelemetryLogger
 from src.schemas.models import (
     ChatRequest,
     ChatResponse,
+    ChatTurn,
     DocumentChunk,
     LanguageCode,
     PipelinePath,
@@ -94,6 +96,8 @@ class _FakeLLMClient:
         self.embed_calls = 0
         self.generate_calls = 0
         self.rewrite_calls = 0
+        self.contextualize_calls = 0
+        self.last_history: list[ChatTurn] = []
 
     def embed(self, text: str) -> list[float]:
         self.embed_calls += 1
@@ -108,9 +112,11 @@ class _FakeLLMClient:
         context: str,
         language: LanguageCode,
         model: str | None = None,
+        history: Sequence[ChatTurn] = (),
     ) -> LLMResult:
         _ = (question, context, model)
         self.generate_calls += 1
+        self.last_history = list(history)
         if self._raise_on_generate is not None:
             raise self._raise_on_generate
         answer = (
@@ -137,6 +143,16 @@ class _FakeLLMClient:
         _ = (question, language)
         self.rewrite_calls += 1
         return "Live conversation timeout Widget Editor Chat Advanced", 25, 10, 0.00001
+
+    def contextualize_followup(
+        self,
+        question: str,
+        history: Sequence[ChatTurn],
+        language: LanguageCode,
+    ) -> tuple[str, int, int, float]:
+        _ = (question, history, language)
+        self.contextualize_calls += 1
+        return "Lime Connect platform overview and channels", 30, 12, 0.00002
 
 
 def _make_engine(
@@ -348,3 +364,55 @@ def test_llm_client_raises_runtime_error_on_empty_choices_or_data() -> None:
 
     with pytest.raises(RuntimeError, match="empty choices"):
         client.rewrite_query("hello", LanguageCode.EN)
+
+
+def test_multiturn_followup_contextualizes_and_bypasses_single_turn_cache(tmp_path: Path) -> None:
+    """Short/pronoun follow-ups contextualize retrieval, pass history, and skip cache."""
+    chunk = _sample_retrieved_chunk(score=0.032)
+    store = _FakeStore([[chunk], [chunk], [chunk]])
+    llm = _FakeLLMClient(citation_urls=[str(chunk.chunk.url)])
+    engine = _make_engine(tmp_path, store=store, llm=llm)
+    try:
+        prior_history = [
+            ChatTurn(role="user", content="Who is Lime Connect?"),
+            ChatTurn(
+                role="assistant",
+                content="Lime Connect (formerly Userlike) is a customer messaging platform.",
+            ),
+        ]
+        followup = engine.ask(ChatRequest(question="tell me more about it?", history=prior_history))
+        assert followup.telemetry.pipeline_path == PipelinePath.FAST_PATH
+        assert followup.telemetry.cache_hit is False
+        assert llm.contextualize_calls == 1
+        assert store.calls[0] == ("Lime Connect platform overview and channels", LanguageCode.EN)
+        assert llm.last_history == prior_history
+        assert followup.telemetry.prompt_tokens == 230
+        assert followup.telemetry.completion_tokens == 52
+
+        # Different conversation topic with the same follow-up text must NOT hit cache.
+        other_history = [
+            ChatTurn(role="user", content="How does Widget Editor work?"),
+            ChatTurn(role="assistant", content="Widget Editor configures your Website Messenger."),
+        ]
+        second_followup = engine.ask(
+            ChatRequest(question="tell me more about it?", history=other_history)
+        )
+        assert second_followup.telemetry.cache_hit is False
+        assert llm.contextualize_calls == 2
+        assert llm.generate_calls == 2
+
+        # Standalone multi-turn question skips contextualization but retains history.
+        standalone = engine.ask(
+            ChatRequest(
+                question=(
+                    "Where in Lime Connect can I set a chat to close automatically "
+                    "if there is no response within 10 minutes?"
+                ),
+                history=prior_history,
+            )
+        )
+        assert standalone.telemetry.cache_hit is False
+        assert llm.contextualize_calls == 2
+        assert llm.last_history == prior_history
+    finally:
+        engine.close()

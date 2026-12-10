@@ -34,11 +34,17 @@ export interface TelemetryMetrics {
   cache_similarity?: number | null;
 }
 
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export interface ChatRequest {
   question: string;
   language_hint?: LanguageCode | null;
   include_citations?: boolean;
   bypass_cache?: boolean;
+  history?: ChatTurn[];
 }
 
 export interface ChatResponse {

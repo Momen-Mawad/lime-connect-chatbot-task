@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import atexit
 import logging
+import re
 import threading
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, cast
 
 from openai import OpenAIError
 
@@ -25,6 +26,7 @@ from src.retrieval.store import HybridIndexStore
 from src.schemas.models import (
     ChatRequest,
     ChatResponse,
+    ChatTurn,
     Citation,
     HealthResponse,
     LanguageCode,
@@ -39,6 +41,42 @@ logger = logging.getLogger(__name__)
 _DEFAULT_ENGINE_LOCK = threading.Lock()
 _DEFAULT_ENGINE: ChatbotEngine | None = None
 _SERVICE_VERSION = "0.1.0"
+_FOLLOWUP_TOKEN_RE = re.compile(r"[a-zA-ZäöüßÄÖÜ0-9]+")
+_FOLLOWUP_PRONOUNS: frozenset[str] = frozenset(
+    {
+        "it",
+        "that",
+        "this",
+        "they",
+        "them",
+        "those",
+        "these",
+        "more",
+        "else",
+        "dazu",
+        "davon",
+        "darüber",
+        "damit",
+        "es",
+        "das",
+        "dies",
+        "mehr",
+        "noch",
+        "alles",
+        "sonst",
+        "weiter",
+    }
+)
+
+
+def _needs_followup_contextualization(question: str, history: Sequence[ChatTurn]) -> bool:
+    """Return True when history exists and the query is short or uses anaphoric pronouns."""
+    if not history:
+        return False
+    tokens = [tok.lower() for tok in _FOLLOWUP_TOKEN_RE.findall(question)]
+    if len(tokens) < 8:
+        return True
+    return any(tok in _FOLLOWUP_PRONOUNS for tok in tokens)
 
 
 @dataclass(frozen=True)
@@ -91,25 +129,26 @@ def _merge_retrieved_chunks(
     primary: list[RetrievedChunk],
     secondary: list[RetrievedChunk],
     top_k: int,
+    *,
+    secondary_boost: float = 1.25,
 ) -> list[RetrievedChunk]:
-    """Interleave fallback-rewrite hits with primary hits, deduplicating by parent_id."""
-    merged: list[RetrievedChunk] = []
-    seen_parents: set[str] = set()
-    max_len = max(len(primary), len(secondary))
+    """Merge primary and fallback-rewrite hits by best parent score without noisy crowding."""
+    best_by_parent: dict[str, tuple[float, RetrievedChunk]] = {}
+    for item in primary:
+        pid = item.chunk.parent_id
+        prev = best_by_parent.get(pid)
+        if prev is None or item.score > prev[0]:
+            best_by_parent[pid] = (item.score, item)
 
-    for idx in range(max_len):
-        for source_list in (secondary, primary):
-            if idx >= len(source_list):
-                continue
-            item = source_list[idx]
-            pid = item.chunk.parent_id
-            if pid in seen_parents:
-                continue
-            seen_parents.add(pid)
-            merged.append(item)
-            if len(merged) >= top_k:
-                return merged
-    return merged
+    for item in secondary:
+        pid = item.chunk.parent_id
+        effective = item.score * secondary_boost
+        prev = best_by_parent.get(pid)
+        if prev is None or effective > prev[0]:
+            best_by_parent[pid] = (effective, item)
+
+    ranked = sorted(best_by_parent.values(), key=lambda pair: pair[0], reverse=True)
+    return [item for _, item in ranked[:top_k]]
 
 
 def _select_citations(
@@ -390,6 +429,24 @@ class ChatbotEngine:
             extra_cost_usd=rw_cost,
         )
 
+    def _contextualize_query(
+        self,
+        question: str,
+        history: Sequence[ChatTurn],
+        language: LanguageCode,
+    ) -> tuple[str, int, int, float]:
+        if not _needs_followup_contextualization(question, history):
+            return question, 0, 0, 0.0
+        llm = self._get_llm()
+        ctx_obj = getattr(llm, "contextualize_followup", None)
+        if callable(ctx_obj):
+            ctx_fn = cast(
+                Callable[[str, Sequence[ChatTurn], LanguageCode], tuple[str, int, int, float]],
+                ctx_obj,
+            )
+            return ctx_fn(question, history, language)
+        return llm.rewrite_query(question, language)
+
     def _prepare_rag_context(
         self,
         *,
@@ -400,7 +457,8 @@ class ChatbotEngine:
         use_reranker: bool,
         t_start: float,
     ) -> tuple[ChatResponse | None, _RetrievalOutcome | None, list[float]]:
-        if not request.bypass_cache:
+        has_history = bool(request.history)
+        if not request.bypass_cache and not has_history:
             exact_hit = self._cache.get_exact(request.question, language, effective_model)
             if exact_hit is not None:
                 total_ms = (time.perf_counter() - t_start) * 1000.0
@@ -417,10 +475,15 @@ class ChatbotEngine:
                     [],
                 )
 
-        normalized = normalize_aliases(request.question)
+        retrieval_query, ctx_ptok, ctx_ctok, ctx_cost = self._contextualize_query(
+            request.question,
+            request.history,
+            language,
+        )
+        normalized = normalize_aliases(retrieval_query)
         query_vec = self._get_llm().embed(normalized)
 
-        if not request.bypass_cache:
+        if not request.bypass_cache and not has_history:
             sem_hit = self._cache.get_semantic(
                 query_vec,
                 language,
@@ -443,12 +506,25 @@ class ChatbotEngine:
                     query_vec,
                 )
 
-        outcome = self._retrieve_with_fallback(
-            question=request.question,
+        raw_outcome = self._retrieve_with_fallback(
+            question=retrieval_query,
             normalized_question=normalized,
             query_vec=query_vec,
             language=language,
             use_reranker=use_reranker,
+        )
+        outcome = (
+            _RetrievalOutcome(
+                path=raw_outcome.path,
+                chunks=raw_outcome.chunks,
+                retrieval_ms=raw_outcome.retrieval_ms,
+                rerank_ms=raw_outcome.rerank_ms,
+                extra_prompt_tokens=raw_outcome.extra_prompt_tokens + ctx_ptok,
+                extra_completion_tokens=raw_outcome.extra_completion_tokens + ctx_ctok,
+                extra_cost_usd=raw_outcome.extra_cost_usd + ctx_cost,
+            )
+            if ctx_ptok or ctx_ctok or ctx_cost
+            else raw_outcome
         )
         if outcome.path == PipelinePath.ABSTAIN:
             total_ms = (time.perf_counter() - t_start) * 1000.0
@@ -513,7 +589,12 @@ class ChatbotEngine:
             telemetry=metrics,
             created_at=datetime.now(UTC),
         )
-        if not request.bypass_cache and llm_result.confidence >= 0.2 and query_vec:
+        if (
+            not request.bypass_cache
+            and not request.history
+            and llm_result.confidence >= 0.2
+            and query_vec
+        ):
             self._cache.put(request.question, language, effective_model, query_vec, response)
         return response
 
@@ -564,13 +645,23 @@ class ChatbotEngine:
                     )
 
                 context = _format_context(outcome.chunks)
+                llm = self._get_llm()
                 with self._tracer.start_as_current_span("llm_generate"):
-                    llm_result = self._get_llm().generate_answer(
-                        request.question,
-                        context,
-                        language,
-                        model=effective_model,
-                    )
+                    if request.history:
+                        llm_result = llm.generate_answer(
+                            request.question,
+                            context,
+                            language,
+                            model=effective_model,
+                            history=request.history[-4:],
+                        )
+                    else:
+                        llm_result = llm.generate_answer(
+                            request.question,
+                            context,
+                            language,
+                            model=effective_model,
+                        )
 
                 response = self._finalize_response(
                     request=request,
@@ -630,12 +721,24 @@ class ChatbotEngine:
         context = _format_context(outcome.chunks)
         final_result: LLMResult | None = None
         emitted_tokens = False
-        for token_chunk, maybe_result in self._get_llm().stream_answer(
-            request.question,
-            context,
-            language,
-            model=effective_model,
-        ):
+        llm = self._get_llm()
+        token_stream = (
+            llm.stream_answer(
+                request.question,
+                context,
+                language,
+                model=effective_model,
+                history=request.history[-4:],
+            )
+            if request.history
+            else llm.stream_answer(
+                request.question,
+                context,
+                language,
+                model=effective_model,
+            )
+        )
+        for token_chunk, maybe_result in token_stream:
             if token_chunk:
                 emitted_tokens = True
                 yield {"event": "token", "data": {"token": token_chunk}}

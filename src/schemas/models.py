@@ -81,6 +81,24 @@ class TelemetryMetrics(BaseModel):
     cache_similarity: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
+class ChatTurn(BaseModel):
+    """Single prior conversation turn supplied for multi-turn context."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=4000)
+
+    @field_validator("content")
+    @classmethod
+    def strip_and_validate_content(_cls, value: str) -> str:
+        """Trim surrounding whitespace and reject blank conversation turns."""
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Conversation turn content must not be blank.")
+        return cleaned
+
+
 class ChatRequest(BaseModel):
     """Public request payload for answering a product question."""
 
@@ -90,6 +108,7 @@ class ChatRequest(BaseModel):
     language_hint: LanguageCode | None = None
     include_citations: bool = True
     bypass_cache: bool = False
+    history: list[ChatTurn] = Field(default_factory=list, max_length=10)
 
     @field_validator("question")
     @classmethod

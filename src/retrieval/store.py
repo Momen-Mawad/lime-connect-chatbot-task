@@ -34,7 +34,7 @@ _COLLECTION_NAME = "lime_connect_chunks"
 _RRF_K = 60
 _CANDIDATE_POOL = 25
 _CROSS_LANG_TOP_N = 6
-_MAX_CROSS_LANG_SLOTS = 2
+_MAX_CROSS_LANG_SLOTS = 1
 _RERANK_CANDIDATES = 15
 _HTTP_URL_ADAPTER = TypeAdapter(HttpUrl)
 
@@ -75,6 +75,8 @@ def reciprocal_rank_fusion(
     vector_chunks: Sequence[DocumentChunk],
     *,
     rrf_k: int = _RRF_K,
+    bm25_weight: float = 1.0,
+    vector_weight: float = 1.0,
 ) -> list[RetrievedChunk]:
     """Merge ranked BM25 and vector candidates via RRF and deduplicate by parent_id."""
     chunk_by_id: dict[str, DocumentChunk] = {}
@@ -85,12 +87,12 @@ def reciprocal_rank_fusion(
     for rank, chunk in enumerate(bm25_chunks, start=1):
         chunk_by_id[chunk.chunk_id] = chunk
         bm25_ranks[chunk.chunk_id] = rank
-        scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + 1.0 / (rrf_k + rank)
+        scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + bm25_weight / (rrf_k + rank)
 
     for rank, chunk in enumerate(vector_chunks, start=1):
         chunk_by_id[chunk.chunk_id] = chunk
         vector_ranks[chunk.chunk_id] = rank
-        scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + 1.0 / (rrf_k + rank)
+        scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + vector_weight / (rrf_k + rank)
 
     ranked = sorted(
         chunk_by_id.values(),
@@ -386,13 +388,19 @@ class HybridIndexStore:
             vector_hits = self._search_vector(query_vector, language, limit=_CANDIDATE_POOL)
             global_hits = (
                 self._search_vector(query_vector, None, limit=_CROSS_LANG_TOP_N)
-                if language is not None and top_k > _MAX_CROSS_LANG_SLOTS
+                if language is not None and top_k > 2
                 else []
             )
-        fused = reciprocal_rank_fusion(bm25_hits, vector_hits, rrf_k=_RRF_K)
+        fused = reciprocal_rank_fusion(
+            bm25_hits,
+            vector_hits,
+            rrf_k=_RRF_K,
+            bm25_weight=1.0,
+            vector_weight=1.2,
+        )
 
         cross_items: list[RetrievedChunk] = []
-        if language is not None and top_k > _MAX_CROSS_LANG_SLOTS:
+        if language is not None and top_k > 2:
             seen_parents = {item.chunk.parent_id for item in fused[: top_k - _MAX_CROSS_LANG_SLOTS]}
             for rank, chunk in enumerate(global_hits, start=1):
                 if chunk.language == language or chunk.parent_id in seen_parents:
@@ -420,8 +428,4 @@ class HybridIndexStore:
             rerank_ms = (time.perf_counter() - t_rerank) * 1000.0
 
         primary_slots = max(1, top_k - len(cross_items))
-        head_same = fused[:3]
-        tail_same = fused[3:primary_slots]
-        lead_cross = [item for item in cross_items if (item.vector_rank or 99) <= 4][:1]
-        tail_cross = [item for item in cross_items if item not in lead_cross]
-        return head_same + lead_cross + tail_same + tail_cross, retrieval_ms, rerank_ms
+        return fused[:primary_slots] + cross_items, retrieval_ms, rerank_ms

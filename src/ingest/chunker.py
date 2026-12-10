@@ -176,10 +176,12 @@ def _group_parent_sections(
     current_words = 0
 
     for block in blocks:
-        is_major_heading = block.kind == "heading" and block.heading_level in {1, 2}
+        is_h1 = block.kind == "heading" and block.heading_level == 1
+        is_h2 = block.kind == "heading" and block.heading_level == 2
         exceeds_budget = current_words + block.word_count > parent_max_words
         should_flush = bool(current) and (
-            (is_major_heading and current_words >= parent_max_words // 2)
+            (is_h1 and current_words >= 40)
+            or (is_h2 and current_words >= parent_max_words // 2)
             or (exceeds_budget and current_words >= 120)
         )
         if should_flush:

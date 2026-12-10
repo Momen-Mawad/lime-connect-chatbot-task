@@ -23,6 +23,7 @@ import { EXAMPLE_PROMPTS } from "@/lib/examples";
 import { useUiLocale } from "@/lib/i18n";
 import type {
   ChatMessage,
+  ChatTurn,
   Citation,
   HealthResponse,
   TelemetryMetrics,
@@ -80,6 +81,11 @@ export function ChatWorkspace() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const messagesRef = useRef<ChatMessage[]>(messages);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   const applyBootstrapResults = useCallback(
     (
@@ -170,6 +176,19 @@ export function ChatWorkspace() {
         return;
       }
 
+      const history: ChatTurn[] = messagesRef.current
+        .filter(
+          (msg) =>
+            !msg.isStreaming &&
+            !msg.error &&
+            msg.content.trim().length > 0
+        )
+        .slice(-6)
+        .map((msg) => ({
+          role: msg.role,
+          content: msg.content.trim().slice(0, 4000),
+        }));
+
       const userMessageId = createMessageId();
       const assistantMessageId = createMessageId();
       const nowIso = new Date().toISOString();
@@ -203,6 +222,7 @@ export function ChatWorkspace() {
             question: trimmed,
             language_hint: null,
             include_citations: true,
+            history,
           },
           {
             onToken: (token) => {

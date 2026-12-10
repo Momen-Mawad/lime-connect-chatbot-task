@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     state_dir: Path | None = None
     otel_exporter_otlp_endpoint: str = ""
-    retrieval_top_k: int = 8
+    retrieval_top_k: int = 10
     confidence_threshold: float = 0.028
     abstention_threshold: float = 0.008
     semantic_cache_threshold: float = 0.96

@@ -8,6 +8,7 @@ from pydantic import HttpUrl, TypeAdapter, ValidationError
 from src.schemas.models import (
     AuthVerifyRequest,
     ChatRequest,
+    ChatTurn,
     DocumentChunk,
     LanguageCode,
     PipelinePath,
@@ -149,3 +150,24 @@ def test_request_and_llm_models_forbid_extra_fields() -> None:
                 "extra_field": "nope",
             }
         )
+
+
+def test_chat_turn_and_history_validation() -> None:
+    """ChatTurn trims whitespace, rejects blank/invalid roles, and ChatRequest caps history."""
+    turn = ChatTurn(role="user", content="  Who is Lime Connect?  ")
+    assert turn.content == "Who is Lime Connect?"
+    req = ChatRequest(question="Tell me more?", history=[turn])
+    assert len(req.history) == 1
+
+    with pytest.raises(ValidationError):
+        ChatTurn(role="user", content="   ")
+
+    with pytest.raises(ValidationError):
+        ChatTurn.model_validate({"role": "system", "content": "hi"})
+
+    with pytest.raises(ValidationError):
+        ChatTurn.model_validate({"role": "user", "content": "hi", "extra": 1})
+
+    too_many = [ChatTurn(role="user", content=f"Turn {idx}") for idx in range(11)]
+    with pytest.raises(ValidationError):
+        ChatRequest(question="Follow-up?", history=too_many)
