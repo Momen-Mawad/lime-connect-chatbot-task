@@ -88,7 +88,6 @@ export function UnlockGate({
       role="dialog"
       aria-modal="true"
       aria-labelledby="unlock-gate-title"
-      aria-describedby="unlock-gate-desc"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -126,16 +125,6 @@ export function UnlockGate({
               compact
             />
           </div>
-          <p
-            id="unlock-gate-desc"
-            className="mt-3 text-sm leading-relaxed text-slate-700"
-          >
-            {t.unlock.subtitlePrefix}
-            <code className="font-mono text-xs">
-              {t.unlock.subtitleCookieLabel}
-            </code>
-            {t.unlock.subtitleSuffix}
-          </p>
         </div>
 
         <form

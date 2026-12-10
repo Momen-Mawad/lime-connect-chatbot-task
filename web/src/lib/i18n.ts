@@ -34,9 +34,6 @@ export interface UiDictionary {
   unlock: {
     eyebrow: string;
     title: string;
-    subtitlePrefix: string;
-    subtitleCookieLabel: string;
-    subtitleSuffix: string;
     passphraseLabel: string;
     passphrasePlaceholder: string;
     showPassphrase: string;
@@ -163,10 +160,6 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
     unlock: {
       eyebrow: "Lime Connect Assistant",
       title: "Reviewer Access Gate",
-      subtitlePrefix:
-        "Enter the demo passphrase to unlock the live Product Assistant. Your session stays verified in an ",
-      subtitleCookieLabel: "HttpOnly",
-      subtitleSuffix: " cookie for 30 days.",
       passphraseLabel: "Demo passphrase",
       passphrasePlaceholder: "Enter passphrase",
       showPassphrase: "Show passphrase",
@@ -350,10 +343,6 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
     unlock: {
       eyebrow: "Lime Connect Assistent",
       title: "Zugangsschutz für Prüfer",
-      subtitlePrefix:
-        "Geben Sie die Demo-Passphrase ein, um den Live-Produkt-Assistenten freizuschalten. Ihre Sitzung bleibt 30 Tage lang in einem ",
-      subtitleCookieLabel: "HttpOnly",
-      subtitleSuffix: "-Cookie verifiziert.",
       passphraseLabel: "Demo-Passphrase",
       passphrasePlaceholder: "Passphrase eingeben",
       showPassphrase: "Passphrase anzeigen",
