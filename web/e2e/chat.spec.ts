@@ -142,14 +142,15 @@ test.describe("Lime Connect Product Assistant E2E", () => {
     ).toBeVisible();
     await expect(page.getByText("1,420 chunks indexed")).toBeVisible();
     await expect(
-      page.getByText("Try an example question (EN & DE)")
-    ).toBeVisible();
+      page.getByText("Bilingual Hybrid RAG · faq & docs.lime-connect.com")
+    ).toHaveCount(0);
+    await expect(page.getByText("Try an example question")).toBeVisible();
 
     const expectedChipLabels = [
       "Live conversation timeout",
-      "Offline-Modus Texte ändern",
+      "Change offline mode texts",
       "Widget test URL",
-      "WhatsApp-Vorlage PDF/Video limits",
+      "WhatsApp template PDF/video limits",
       "Password rules",
       "Delete WhatsApp message",
     ];
@@ -579,7 +580,20 @@ test.describe("Lime Connect Product Assistant E2E", () => {
     await expect(
       page.getByRole("heading", { name: "Lime Connect Produkt-Assistent" })
     ).toBeVisible();
-    await expect(page.getByText("Beispielfrage testen (EN & DE)")).toBeVisible();
+    await expect(page.getByText("Beispielfrage testen")).toBeVisible();
+    const expectedGermanChipLabels = [
+      "Timeout für Live-Gespräche",
+      "Offline-Modus Texte ändern",
+      "Widget-Test-URL",
+      "WhatsApp-Vorlage PDF/Video-Limits",
+      "Passwortregeln",
+      "WhatsApp-Nachricht löschen",
+    ];
+    for (const label of expectedGermanChipLabels) {
+      await expect(
+        page.getByRole("button", { name: new RegExp(label) })
+      ).toBeVisible();
+    }
     await expect(
       page.getByPlaceholder(
         "Fragen zu Lime Connect-Funktionen, Limits oder Einrichtung (EN / DE)..."
@@ -614,7 +628,7 @@ test.describe("Lime Connect Product Assistant E2E", () => {
     await expect(
       page.getByRole("heading", { name: "Lime Connect Produkt-Assistent" })
     ).toBeVisible();
-    await expect(page.getByText("Beispielfrage testen (EN & DE)")).toBeVisible();
+    await expect(page.getByText("Beispielfrage testen")).toBeVisible();
 
     monitor.assertClean();
   });

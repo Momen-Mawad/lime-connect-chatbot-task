@@ -51,7 +51,6 @@ export interface UiDictionary {
     rememberNote: string;
   };
   emptyState: {
-    eyebrow: string;
     headline: string;
     subheadline: string;
     sourcesListAriaLabel: string;
@@ -161,14 +160,13 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
       rememberNote: "Protected via HMAC-signed cookie authentication",
     },
     emptyState: {
-      eyebrow: "Bilingual Hybrid RAG · faq & docs.lime-connect.com",
       headline: "Lime Connect Product Assistant",
       subheadline:
-        "Lime Connect Product Assistant answers technical, onboarding, channel, and security questions about Lime Connect in English and German. Using bilingual hybrid search across official documentation, every streamed response provides verified canonical citations, grounded abstention when evidence is missing, and live per-turn retrieval telemetry.",
+        "Ask questions about Lime Connect features, setup, channels, and security — answered from official documentation with verified citations.",
       sourcesListAriaLabel: "Indexed official Lime Connect documentation sources",
       faqSourceDesc: "Product FAQs, limits & account workflows",
       docsSourceDesc: "Widget setup, channels, AI Hub & API docs",
-      examplesHeading: "Try an example question (EN & DE)",
+      examplesHeading: "Try an example question",
     },
     composer: {
       inputLabel: "Ask a question about Lime Connect in English or German",
@@ -313,14 +311,13 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
         "Geschützt durch HMAC-signierte Cookie-Authentifizierung (30 Tage)",
     },
     emptyState: {
-      eyebrow: "Zweisprachiges Hybrid-RAG · faq & docs.lime-connect.com",
       headline: "Lime Connect Produkt-Assistent",
       subheadline:
-        "Der Lime Connect Produkt-Assistent beantwortet technische Fragen sowie Fragen zu Onboarding, Kanälen und Sicherheit rund um Lime Connect auf Deutsch und Englisch. Über zweisprachige Hybrid-Suche in der offiziellen Dokumentation liefert jede gestreamte Antwort verifizierte Quellenangaben, belegte Enthaltung bei fehlender Evidenz und Live-Telemetrie.",
+        "Stellen Sie Fragen zu Lime Connect-Funktionen, Einrichtung, Kanälen und Sicherheit — beantwortet auf Basis der offiziellen Dokumentation mit verifizierten Quellen.",
       sourcesListAriaLabel: "Indexierte offizielle Lime Connect-Dokumentationsquellen",
       faqSourceDesc: "Produkt-FAQ, Limits & Konto-Workflows",
       docsSourceDesc: "Widget-Setup, Kanäle, AI Hub & API-Doku",
-      examplesHeading: "Beispielfrage testen (EN & DE)",
+      examplesHeading: "Beispielfrage testen",
     },
     composer: {
       inputLabel: "Frage zu Lime Connect auf Deutsch oder Englisch stellen",

@@ -9,7 +9,6 @@ import {
   Activity,
   MessageSquarePlus,
   SendHorizontal,
-  Sparkles,
   Square,
 } from "lucide-react";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
@@ -19,7 +18,7 @@ import {
   fetchHealth,
   streamChat,
 } from "@/lib/api";
-import { EXAMPLE_PROMPTS } from "@/lib/examples";
+import { EXAMPLE_PROMPTS_BY_LOCALE } from "@/lib/examples";
 import { useUiLocale } from "@/lib/i18n";
 import type {
   ChatMessage,
@@ -493,20 +492,11 @@ export function ChatWorkspace() {
           className="flex flex-1 flex-col justify-between px-4 py-6 sm:px-6"
         >
           <div className="mx-auto w-full max-w-3xl flex-1">
-            {messages.length === 0 ? (
-              <div className="pt-4 sm:pt-8">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-700/15 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#065F46]">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t.emptyState.eyebrow}</span>
-                </div>
-              </div>
-            ) : null}
-
             <h1
               id="assistant-hero-heading"
               className={
                 messages.length === 0
-                  ? "mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"
+                  ? "pt-4 text-2xl font-bold tracking-tight text-slate-900 sm:pt-8 sm:text-3xl"
                   : "sr-only"
               }
             >
@@ -562,7 +552,7 @@ export function ChatWorkspace() {
                     {t.emptyState.examplesHeading}
                   </h2>
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {EXAMPLE_PROMPTS.map((example) => (
+                    {EXAMPLE_PROMPTS_BY_LOCALE[locale].map((example) => (
                       <button
                         key={example.id}
                         type="button"
