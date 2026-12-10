@@ -4,6 +4,18 @@
 **Current Milestone / Focus:** Wave 5B Complete — Public GitHub Repo, Green CI & Live AWS Lightsail Production (`https://lime-connect.momen-mawad.com`)  
 **Spec:** [`docs/exec-plans/completed/lime-connect-chatbot.md`](docs/exec-plans/completed/lime-connect-chatbot.md) (`COMPLETED`)
 
+## Current State (2026-12-10, pipeline `page-intro-1`)
+
+The ticket list below is the original build log; its details describe the system as first built.
+Since then:
+
+- Similar-question (semantic) caching is off by default; exact-match caching stays.
+- Retrieved pages include their short introduction, and two generic prompt rules ask for fuller
+  answers.
+- `./scripts/check.sh` passes with 256 tests. The 31-case checklist scored 29/31
+  (`evals/results/checklist_polish_final.json`); two earlier runs of the same code scored 29 and 30.
+- Not re-run on this version: stress sets, 50-case model comparison, Playwright, Lighthouse, axe.
+
 ---
 
 ## Dependency & Wave Execution Graph

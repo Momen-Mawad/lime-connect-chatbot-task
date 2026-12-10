@@ -1,20 +1,16 @@
 # Lime Connect Product Chatbot
 
-Bilingual (**EN + DE**) production Hybrid RAG product chatbot grounded exclusively in Lime Connect's public knowledge bases ([`faq.lime-connect.com`](https://faq.lime-connect.com) and [`docs.lime-connect.com`](https://docs.lime-connect.com)). Engineered to optimize **Correctness (#1)**, **Cost (#2)**, and **Latency (#3)** behind a single Deep Module boundary ([`ChatbotEngine`](src/rag/engine.py)).
+A product chatbot that answers visitor questions in English and German from Lime Connect's public
+[FAQ](https://faq.lime-connect.com) and [documentation](https://docs.lime-connect.com).
 
----
+> **Scope.** The task ([`TASK.md`](TASK.md)) is `answer(question: str) -> str` in
+> [`chatbot.py`](chatbot.py). That and `src/` are what matter for grading. The web app, deployment,
+> monitoring and stress tests in this repository are optional extras.
 
-## Live Demo
+## Quickstart
 
-- **URL:** [`https://lime-connect.momen-mawad.com`](https://lime-connect.momen-mawad.com)
-- **Access Gate:** Protected by a shared demo passphrase (provided in the submission email). Verified once via `POST /api/v1/auth/verify` (`hmac.compare_digest`) and persisted in a 30-day HMAC-signed `HttpOnly; SameSite=Lax; Secure` cookie.
-- **UI Features:** Instant `EN | DE` interface switcher, real-time SSE token streaming, clickable FAQ/Docs citation pills, and a collapsible **Engineering Inspector** showing pipeline path, latency breakdown, cache status, token counts, and per-query USD cost.
-
----
-
-## Zero-Friction Evaluation Quickstart (`chatbot.py`)
-
-No Docker, Postgres, or external vector database is required to evaluate [`chatbot.py`](chatbot.py). The repository bundles a compact **37 MB** embedded SQLite FTS5 + Qdrant Local index in [`data/`](data/).
+Needs [`uv`](https://docs.astral.sh/uv/), Python 3.12 and an OpenRouter key. No Docker, database or
+`.env` file: the search index (37 MB, SQLite FTS5 + Qdrant Local) is committed in [`data/`](data/).
 
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e .
@@ -22,108 +18,118 @@ export OPENROUTER_API_KEY="sk-or-v1-..."
 .venv/bin/python -c 'from chatbot import answer; print(answer("What are the technical requirements for Lime Connect?"))'
 ```
 
-`answer(question: str) -> str` delegates directly to `get_default_engine().ask(ChatRequest(question=question))` and stays strictly isolated from `src.api` (enforced by `import-linter`).
+Checked on 2026-12-10 from a fresh clone with only `OPENROUTER_API_KEY` set. `answer()` returns the
+answer text only; on an upstream failure it returns an apology message instead of raising.
 
----
+## How it works
 
-## Key Engineering Highlights
+1. Greetings and prompt-injection-only messages get a fixed reply, with no model call.
+2. An exact repeat of an earlier question is served from a local SQLite cache (7 days). Matching of
+   merely *similar* questions is **off**, because near-identical questions can need different
+   answers (`SEMANTIC_CACHE_ENABLED=true` turns it on).
+3. One small model call rewrites the question into an English and a German search query.
+4. Keyword (BM25) and vector search (`baai/bge-m3`) run on the original question and both rewrites;
+   results are fused with Reciprocal Rank Fusion. The best-ranked pages also contribute their short
+   introduction, which usually says how to reach the page being described.
+5. `openai/gpt-6-luna` answers from that context only, or says the documentation does not cover it.
+6. A message with several unrelated questions is split into up to 5 parts. Each part is searched and
+   answered separately, in parallel, and shown under its own heading.
 
-| Layer | Implementation | Key Numbers & Design Choices |
-|---|---|---|
-| **Corpus & Chunking** | [`src/ingest/`](src/ingest/) | **854 EN+DE pages** (`405` EN: `203` FAQ + `202` Docs; `449` DE: `231` FAQ + `218` Docs) → **1,800 hierarchical Parent-Child chunks** (`1,007` EN, `793` DE). Preserves Markdown tables intact, prepends `H1 > H2 > H3` breadcrumbs, strips nav chrome, and embeds via `baai/bge-m3` for **$0.0083** total corpus cost. |
-| **Hybrid Retrieval** | [`src/retrieval/store.py`](src/retrieval/store.py) | Embedded **SQLite FTS5 (`unicode61`)** + **Qdrant Local** fused via **Reciprocal Rank Fusion (`k=60`)**, bidirectional **`Userlike` ↔ `Lime Connect`** alias expansion ([`src/utils/language.py`](src/utils/language.py)), parent-section deduplication, and cross-lingual supplement slots. |
-| **Adaptive State Machine** | [`src/rag/engine.py`](src/rag/engine.py) | Pure Python typed state machine on the native **`openai` SDK** pointed at OpenRouter (zero LangChain/LangGraph): deterministic pre-route (greetings + prompt-injection refusals at **$0**) → SQLite exact + semantic cache (`cosine > 0.96`, keyed by model, pipeline version, and index release) → one small LLM call rewriting the question into English and German search queries → merged bilingual retrieval → one answer call (`FAST_PATH` / `FALLBACK_REWRITE` by retrieval confidence) or grounded `ABSTAIN`. |
-| **Caching & Telemetry** | [`src/rag/cache.py`](src/rag/cache.py), [`src/rag/telemetry.py`](src/rag/telemetry.py) | SQLite WAL query cache (`cache.db`, 7-day TTL) + per-request telemetry (`telemetry.db`), Prometheus `/metrics`, and optional OpenTelemetry OTLP spans (`query_rewrite`, `retrieve`, `llm_generate`). |
-| **Backend API** | [`src/api/`](src/api/) | FastAPI `/api/v1` sub-app on port **`:3301`** with Pydantic v2 DTOs, real SSE streaming (`POST /api/v1/chat/stream`), `Idempotency-Key` support, `X-Request-ID` correlation middleware, and per-IP token-bucket rate limiting (`X-Real-IP`). |
-| **Frontend & Edge** | [`web/`](web/), [`Caddyfile`](Caddyfile) | **Next.js 16.5.1** (standalone) + **Tailwind CSS 4.3.5** + **Motion 15.0.2** on port **`:3300`**, fronted by **Caddy** (`:3380` local HTTP / `:443` prod TLS) with OWASP security headers and SSE buffer flushing (`flush_interval -1`). |
+The index holds 849 pages (399 English, 450 German) as 1,859 chunks. No agent framework: the
+control flow is typed Python in [`src/rag/engine.py`](src/rag/engine.py) on the `openai` SDK.
 
----
+## Measured results
 
-## 50-Case Golden Dataset & Multi-Model Pareto Ablation
+Final code, one run on 2026-12-10, cache bypassed. Each answer is graded fact by fact by an LLM
+judge (`google/gemini-4-hydrogen`).
+[Full results](evals/results/checklist_polish_final.json).
 
-Evaluated on [`evals/dataset_v1.json`](evals/dataset_v1.json) (`50` curated EN/DE cases across `examples.md`, deep FAQ/Docs, legacy `Userlike` aliases, cross-lingual traps, multi-part workarounds, grounded abstentions, and deterministic pre-routes) with `bypass_cache=True` and warm-up calls excluded. Full report: [`evals/results/PARETO_REPORT.md`](evals/results/PARETO_REPORT.md).
+| Set | Passed |
+|---|---|
+| The 10 questions in `examples.md` ([checklist](evals/examples_checklist_v1.json)) | **8/10** |
+| 21 other questions ([holdout](evals/holdout_v1.json)) | **21/21** |
+| **Total** | **29/31** |
 
-- **Deterministic Pre-Route Accuracy ($0 LLM):** `100.0%` (3 greetings + 2 prompt injections)
-- **Total Evaluation OpenRouter Spend:** `$1.9688`
+| Per question, same run | |
+|---|---|
+| Latency, median (90th percentile) | 4.8 s (5.8 s) |
+| Cost, median | $0.0011, about $1.10 per 1,000 questions (embedding calls not counted) |
 
-### 4-Model + Reranker Pareto Ablation Matrix
+A case passes only if every required fact is present, nothing contradicts the sources and the
+language is right.
 
-| Model / Config | Reranker | Judge | Recall@5 | Route Acc | Correctness (/5) | Completeness (/5) | Groundedness (/5) | Lang Match | TTFT p50 | Total p50 | Total p95 | Cost / 1k Queries |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`openai/gpt-6-luna` (Default)** | **OFF** | `google/gemini-4-hydrogen` | **100.0%** | **96.0%** | **4.64** | **4.60** | **4.74** | **100.0%** | **896ms** | **2417ms** | **4916ms** | **$0.55** |
-| `anthropic/claude-haiku-5.5` | OFF | `openai/gpt-6.2-sol` | 100.0% | 94.0% | 4.40 | 4.60 | 3.74 | 100.0% | 1157ms | 2978ms | 7387ms | $0.97 |
-| `qwen/qwen4-35b-a3b` | OFF | `openai/gpt-6.2-sol` | 100.0% | 92.0% | 4.34 | 4.66 | 3.72 | 100.0% | 1023ms | 2806ms | 5951ms | $0.34 |
-| `google/gemini-3.8-flash` | OFF | `openai/gpt-6.2-sol` | 100.0% | 92.0% | 4.38 | 4.60 | 4.12 | 100.0% | 2004ms | 4787ms | 12039ms | $4.60 |
-| `openai/gpt-6-luna` | ON | `google/gemini-4-hydrogen` | 75.0% | 90.0% | 4.48 | 4.44 | 4.86 | 100.0% | 1023ms | 7452ms | 16407ms | $0.58 |
+**How much to trust this.** Output varies between runs: three runs of this code scored 29, 30 and
+29 of 31 ([run 1](evals/results/checklist_polish_after_run1.json),
+[run 2](evals/results/checklist_polish_after_run2.json)). The code before the last retrieval and
+prompt change scored [27/31](evals/results/checklist_polish_before.json). The sets are small, and
+the example questions were visible while building. A test
+([`test_prompt_leakage.py`](tests/unit/test_prompt_leakage.py)) checks that the prompts contain no
+facts from the example answers.
 
-**Key Ablation Findings:**
-1. **Selected Production Default (`openai/gpt-6-luna`, `RERANKER_ENABLED=false`):** Achieves the highest Correctness (`4.64/5`), highest Groundedness (`4.74/5`), highest Routing Accuracy (`96.0%`), `100.0%` Recall@5, `100.0%` Language Match, fastest TTFT (`896ms` p50) and Total Latency (`2417ms` p50), at **$0.55 / 1,000 queries** (well below the `$1.00 / 1,000` budget target).
-2. **Data-Proven Reranker Decision (OFF):** Enabling the FlashRank ONNX `ms-marco-MultiBERT-L-12` reranker degraded Recall@5 from **`100.0%` → `75.0%`**, lowered Correctness (`4.64` → `4.48`) and Routing Accuracy (`96.0%` → `90.0%`), and added **`+5.0s`** of CPU latency (`2417ms` → `7452ms` p50). It remains opt-in via `RERANKER_ENABLED=true` and disabled by default.
+### What still fails
 
----
+- **Auto-close timeout question (`examples.md` #1), every run.** The answer gives the right menu
+  location but not the setting's name ("Live conversation timeout") or the separate chatbot timeout.
+  The name appears only on pages that were not retrieved. It sometimes also says, wrongly, that the
+  documentation does not say whether 10 minutes is possible.
+- **Video tutorials question (`examples.md` #5), some runs.** The answer links the short-video page
+  but does not name it ("Schnelles Wissen").
+- **Harder questions.** A separate stress set (multi-question, typos, indirect wording, mixed
+  languages) has known failures; see [`docs/stress-testing.md`](docs/stress-testing.md). It was run
+  on 2026-12-10 on earlier pipeline versions and not repeated after the last change.
+- Answers sometimes repeat old `userlike.com` links found in the source pages.
 
-## Verified Quality & Audit Scorecard
+## Model choice (historical)
 
-| Gate / Audit | Scope | Result |
-|---|---|---|
-| **[`./scripts/check.sh`](scripts/check.sh)** | 8/8 deterministic quality gates (`anti-tampering`, `ruff check`, `ruff format --check`, `mypy --strict`, `vulture`, `deptry`, `import-linter`, `pytest`) | **8/8 passed — 46/46 unit + integration tests** |
-| **Playwright E2E** ([`web/e2e/chat.spec.ts`](web/e2e/chat.spec.ts)) | Landing render, EN streaming + citations + Inspector, DE query + citations, passphrase unlock gate, 502 error retry UI, EN/DE chrome toggle | **6/6 passed** |
-| **Headless Lighthouse (Mobile)** | Production standalone Next.js build (`16.5.1`) | **100 / 100 / 96 / 100** (Perf / A11y / Best Practices / SEO) — LCP `775ms`, TBT `78ms`, CLS `0` |
-| **Headless Lighthouse (Desktop)** | Production standalone Next.js build (`16.5.1`) | **100 / 100 / 96 / 100** (Perf / A11y / Best Practices / SEO) — LCP `213ms`, TBT `0ms`, CLS `0` |
-| **`@axe-core/playwright` WCAG 2.2 AA** | Mobile & Desktop accessibility scans | **0 violations** |
+This comparison picked the model. It is **not** a measurement of the current system: it was run on
+2026-12-10 **before example facts were removed from the prompt** (so scores are likely inflated),
+rows were graded by **different judges**, and the judge's own repeat runs differed by up to 0.3
+points. 50 cases; [full report](evals/results/PARETO_REPORT.md).
 
----
+| Model | Reranker | Judge | Correctness (/5) | Latency p50 | Cost / 1k |
+|---|---|---|---:|---:|---:|
+| **`openai/gpt-6-luna`** (chosen) | off | `gemini-4-hydrogen` | 4.64 | 2.4 s | $0.55 |
+| `anthropic/claude-haiku-5.5` | off | `gpt-6.2-sol` | 4.40 | 3.0 s | $0.97 |
+| `google/gemini-3.8-flash` | off | `gpt-6.2-sol` | 4.38 | 4.8 s | $4.60 |
+| `qwen/qwen4-35b-a3b` | off | `gpt-6.2-sol` | 4.34 | 2.8 s | $0.34 |
+| `openai/gpt-6-luna` | on | `gemini-4-hydrogen` | 4.48 | 7.5 s | $0.58 |
 
-## Running Locally
+The local reranker was slower and scored lower, so it is off by default. The pipeline has since
+gained a query-rewrite call and more context, which is why latency and cost are now higher.
 
-### 1. Full Stack via Docker Compose (Caddy `:3380` → Next.js `:3300` & FastAPI `:3301`)
+## Development
 
 ```bash
-cp .env.example .env
-# Set OPENROUTER_API_KEY in .env (leave DEMO_ACCESS_PASSWORD empty for friction-free local dev)
-docker compose up --build
-```
-
-Open `http://localhost:3380` (Caddy reverse proxy) or `http://localhost:3300` (Next.js directly).
-
-### 2. Backend & Frontend Dev Servers (Without Docker)
-
-```bash
-# Terminal 1 — FastAPI backend (:3301)
-uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/uvicorn src.api.main:app --host 0.0.0.0 --port 3301
 
-# Terminal 2 — Next.js frontend (:3300)
-cd web
-npm ci
-npm run dev
-```
-
-### 3. Quality Gates, Re-Ingestion & Evaluations
-
-```bash
-# Run all 8 Python quality gates + 46 offline unit/integration tests
+# Lint, format, strict types, dead code, dependencies, import boundaries, 256 offline tests
 ./scripts/check.sh
 
-# Run frontend typecheck, lint, and Playwright E2E tests
-cd web && npx tsc --noEmit && npm run lint && npx playwright test
+# The 31-case checklist (costs about $0.04; uses GEMINI_API_KEY for the judge if set)
+.venv/bin/python -m evals.run_checklist_eval --label mine
 
-# Rebuild the embedded EN+DE hybrid index atomically (data_next -> releases/<ts> -> data/current)
+# Rebuild the search index from the live sites
 .venv/bin/python -m src.ingest
-
-# Run the 50-case 4-model Pareto evaluation + reranker ablation (requires OPENROUTER_API_KEY)
-.venv/bin/python -m evals.run_eval
 ```
 
----
+## Optional extras
 
-## Repository Map
+- **Web chat** ([`web/`](web/), Next.js) on a FastAPI backend ([`src/api/`](src/api/)): streaming
+  answers, EN/DE interface, source links (up to 3, or 5 for multi-question messages), follow-up
+  questions, and a panel showing latency and cost.
+  Demo: <https://lime-connect.momen-mawad.com> (passphrase in the submission email).
+- **Run it locally:** `cp .env.example .env`, set `OPENROUTER_API_KEY`, then
+  `docker compose up --build` and open <http://localhost:3380>.
+- **Deployment and monitoring:** Docker, Caddy, GitHub Actions, Prometheus metrics, optional
+  OpenTelemetry.
+- **Browser tests:** [`web/e2e/chat.spec.ts`](web/e2e/chat.spec.ts) (Playwright, with a mocked
+  backend). They are not part of `check.sh` or CI and were not re-run for this update.
 
-- [`chatbot.py`](chatbot.py) — Zero-friction evaluation entrypoint (`answer(question: str) -> str`).
-- [`src/`](src/) — Modular Python core (`schemas/`, `utils/`, `ingest/`, `retrieval/`, `rag/`, `api/`).
-- [`web/`](web/) — Next.js 16 + Tailwind CSS 4 + Motion 15 frontend and Playwright E2E suite.
-- [`data/`](data/) — Committed 37 MB embedded SQLite FTS5 + Qdrant Local index (`data/current` symlink).
-- [`evals/`](evals/) — 50-case Golden Dataset (`dataset_v1.json`), XML-isolated LLM judge, and Pareto runner.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — System diagram, Pogrebinsky NFRs, ADRs, security model, and 10M+ scale roadmap.
-- [`STATUS.md`](STATUS.md) — Ticket-by-ticket implementation & deployment tracker.
+## Repository map
+
+- [`chatbot.py`](chatbot.py): the entry point.
+- [`src/`](src/): `rag/` (pipeline), `retrieval/` (search), `ingest/` (scraping and indexing),
+  `schemas/`, `api/`.
+- [`evals/`](evals/): question sets, LLM judge and saved results.
+- [`tests/`](tests/): offline unit and integration tests.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): design decisions. [`STATUS.md`](STATUS.md): build log.

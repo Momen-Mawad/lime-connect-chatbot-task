@@ -1,0 +1,678 @@
+{
+  "label": "polish_final",
+  "generated_at": "2026-12-10T19:54:44.023125+00:00",
+  "answer_model": "openai/gpt-6-luna",
+  "judge_model": "google/gemini-4-hydrogen",
+  "judge_provider": "google",
+  "sets": {
+    "holdout_v1": {
+      "passed": 21,
+      "total": 21,
+      "categories": {
+        "multi_part": {
+          "passed": 15,
+          "total": 15,
+          "facts_present": 35,
+          "facts_total": 35
+        },
+        "negative": {
+          "passed": 3,
+          "total": 3,
+          "facts_present": 6,
+          "facts_total": 6
+        },
+        "not_documented": {
+          "passed": 3,
+          "total": 3,
+          "facts_present": 3,
+          "facts_total": 3
+        }
+      },
+      "cases": [
+        {
+          "case_id": "hold_01",
+          "answer": "You can block an abusive contact from the **Details** section in the [Message Center](https://www.userlike.com/en/umc/). Alternatively, use the chat command `$block` to block them. To undo the block later, use `$unblock`. The block is applied at the **cookie level**, rather than being tied to an account.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Someone keeps abusing our chat. How do I block them, can I undo that later, and is the block tied to their account or just their browser?",
+          "category": "multi_part",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 4157,
+          "answer_cost_usd": 0.001346,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_02",
+          "answer": "Yes. **Live Preview** lets operators read a contact’s message while it is being typed, before it is sent. The preview is visible only while the contact is typing and is not saved permanently; only submitted texts are saved in the transcript.\n\nTo switch it on, open the **widget editor** and go to **Chat > Data Privacy**. The **typing indicators** setting is separate: it tells the contact in the Messenger that you are typing, without showing the content of your message. Note that Live Preview will not work if **Don't gather personal data** is enabled.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Can my agents read what a customer is typing before it gets sent, and where do I switch that on?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4203,
+          "answer_cost_usd": 0.001374,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_03",
+          "answer": "Yes. Lime Connect’s **for Nonprofits program offers eligible organizations up to 50% off any Lime Connect plan**. To qualify, your organization must be recognized as charitable, nonprofit, nongovernmental, or a social change organization in your country, and provide documentation showing that it meets the criteria. The documentation required varies by country.\n\n**To apply:** [Complete the NPO application form](https://webforms.pipedrive.com/f/1FRtXK9EIhVRPywiRvfK2SLAFYMGojD5uQS8xFy5KBR6hkDrwF692AxDTR16aLoAP) and submit the required documentation. Lime Connect reviews applications at its discretion and will respond with its decision and, if approved, a coupon code. A credit card is required to use the coupon code. If your country isn’t listed in the required-documentation list, contact Lime Connect to discuss your case individually.\n\nOnce approved, the discount remains valid for the life of the subscription as long as your organization continues to meet the offer criteria. It does **not** apply to charges for the AI Automation Hub or WhatsApp Campaigns.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "We're a registered charity. Do you give us a discount, and how do we get it?",
+          "category": "multi_part",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 5471,
+          "answer_cost_usd": 0.001601,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_04",
+          "answer": "As a **Pro subscriber paying by credit card**, you can cancel your subscription in the dashboard:\n\n1. Go to **Account > Subscription**.\n2. The account **owner** should select **Cancel Subscription** below the feature overview and current subscription information.\n3. Start the cancellation process and answer the questions. Then confirm by clicking **Confirm cancellation**. The subscription is canceled immediately, and you’ll receive confirmation by email.\n\nOnly the **owner** has access to this area, so team members who aren’t the owner can’t cancel it there.\n\nThe documented 3-month cancellation period applies to Pro packages with a term longer than 1 month; your monthly plan does not meet that stated condition.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "I'm on a monthly Pro plan and pay by credit card. How do I cancel it, and can any of my team members do that?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 6722,
+          "answer_cost_usd": 0.000892,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_05",
+          "answer": "No. Ongoing conversations between contacts and chatbots can’t be seen in Lime Connect’s Message Center while they’re happening. You can view them there only after they’ve ended or been forwarded to a human operator. There is currently no option to follow chatbot conversations live.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Can I watch conversations between our chatbot and website visitors live while they're happening?",
+          "category": "negative",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4233,
+          "answer_cost_usd": 0.001494,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_06",
+          "answer": "No. In the Pro plan, the Lime Connect reference in the email footer cannot be removed. Removing it is available only in the Enterprise package, by activating the de-branding option in the settings of the widget connected with the email channel.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "We're on the Pro plan. Can we get rid of the Lime Connect mention in the footer of emails we send to customers?",
+          "category": "negative",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4094,
+          "answer_cost_usd": 0.001001,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_07",
+          "answer": "The current Owner can transfer ownership to an **existing Operator**:\n\n1. In the Dashboard, go to **Team** > **Operators**.\n2. Select the colleague’s Operator profile.\n3. In the view that appears, click **“Make this operator the Owner”** above the group assignment.\n\nThere can only be one Owner per account. Once the transfer is complete, your role is automatically downgraded, so you will no longer be the Owner.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "How do I hand over account ownership to a colleague, and will I still be an owner afterwards?",
+          "category": "multi_part",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 4915,
+          "answer_cost_usd": 0.001346,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_08",
+          "answer": "No. The Lime Connect Dashboard will not fully function in Internet Explorer. Lime Connect supports the **latest two versions of Safari and iOS Safari**, and the **latest six versions of Edge, Firefox, and Chrome**. Firefox may have problems or crashes when used with virtual machines or proxy servers. Lime Connect recommends using the latest browser versions available.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Will the dashboard work in Internet Explorer? Which browsers are supported instead?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 3801,
+          "answer_cost_usd": 0.000161,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_09",
+          "answer": "Yes. **Out of office** does not lock or disable the operator’s account, so they can still log in, use the Message Center, and work on conversations. It only affects routing: the operator receives no new conversations. Conversations already assigned to them are **not unassigned immediately**; if the contact sends a new message and no live slot is reserved for that conversation, it is moved to someone else (or may remain unassigned if no one is available).",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "If we flag an operator as 'Out of office', can they still log in, and what happens to the conversations already assigned to them?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 5159,
+          "answer_cost_usd": 0.001519,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_10",
+          "answer": "No. A deleted chat topic remains associated with all previously tagged chat transcripts. However, you can no longer filter for that topic in the chats overview or in Analytics.\n\nIf you plan to replace old topics, download the analytics for the previous topics first. Renaming a topic can cause confusion when evaluating analytics.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "If I delete a chat topic, does it disappear from old transcripts, and can I still filter by it?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 3815,
+          "answer_cost_usd": 0.001283,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_11",
+          "answer": "Yes. Lime Connect has a built-in Live Translation tool for multilingual support. When you activate it in the Message Center, it automatically detects the customer’s language, and you can also change the language manually. The customer’s messages are translated into the language set in your operator profile; your replies are translated into the customer’s language.\n\nLive Translation uses DeepL. To keep specific words or text untranslated, highlight that part of your message and use the corresponding button in the top right of the input field.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Is there built-in translation for foreign-language chats? Which translation service is behind it, and can I stop certain words from being translated?",
+          "category": "multi_part",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 5140,
+          "answer_cost_usd": 0.001182,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_12",
+          "answer": "The Lime Connect FAQ and documentation provided here do not specify whether there is an integration that posts new chats into Microsoft Teams. The documented Slack add-on can post a message when a new chat starts, but the sources do not say whether Microsoft Teams is supported.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Is there an integration that posts new Lime Connect chats into Microsoft Teams?",
+          "category": "not_documented",
+          "fact_count": 1,
+          "pipeline_path": "fast_path",
+          "total_ms": 4405,
+          "answer_cost_usd": 0.000161,
+          "source_in_context": null
+        },
+        {
+          "case_id": "hold_13",
+          "answer": "The Lime Connect FAQ and documentation provided here do not specify whether the Message Center has a dark mode.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Does the Message Center have a dark mode?",
+          "category": "not_documented",
+          "fact_count": 1,
+          "pipeline_path": "abstain",
+          "total_ms": 3378,
+          "answer_cost_usd": 0.001739,
+          "source_in_context": null
+        },
+        {
+          "case_id": "hold_14",
+          "answer": "Sie können die Rechnungsanschrift im Dashboard unter **„Account“ > „Abrechnung“** aktualisieren. Nur der Account-Owner kann diese Änderungen vornehmen. Falls der Menüpunkt fehlt, haben Sie möglicherweise nicht die nötige Berechtigung. Kann auch der Account-Owner den Menüpunkt nicht finden, nutzen Sie vorübergehend diesen Link zum alten Dashboard: https://www.lime-connect.com/de/dashboard/um/account/billinginfo\n\nDie Änderung gilt **erst für die nächste Rechnung**. Bereits bestehende Rechnungen werden dadurch nicht geändert.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Unsere Firma ist umgezogen. Wo ändere ich die Rechnungsanschrift, und werden die alten Rechnungen auch angepasst?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4924,
+          "answer_cost_usd": 0.001187,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_15",
+          "answer": "Nein. Das Löschen der Cookies hilft in diesem Fall nicht. Bitten Sie den Mitarbeiter, sich manuell abzumelden: unten links auf das Profilbild und dann auf **„Abmelden“** klicken. Nach der erneuten Anmeldung sollte der Live-Chat-Slot nicht mehr blockiert sein.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Bei einem Mitarbeiter ist ein Live-Chat-Slot belegt, obwohl gar kein Chat läuft. Reicht es, die Cookies zu löschen?",
+          "category": "negative",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4186,
+          "answer_cost_usd": 0.001016,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_16",
+          "answer": "Ihre Wissensdatenbank wird **einmal alle 7 Tage** automatisch synchronisiert. Die Synchronisierungen finden über Nacht zwischen **19:00 und 07:00 Uhr UTC** statt. Den genauen Zeitpunkt sehen Sie unter **„Nächste Synchronisierung“** in der Übersicht Ihrer Wissensdatenbank.\n\nJa, Sie können die Aktualisierung sofort anstoßen: Klicken Sie in der Übersicht der Wissensdatenbank auf **„Alles synchronisieren“**, bei der jeweiligen Quelle auf **„Aktualisieren“** oder bei einer einzelnen Seite innerhalb einer Quelle auf **„Aktualisieren“**.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wie oft wird meine Wissensdatenbank automatisch synchronisiert, und kann ich das auch sofort anstoßen?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 5787,
+          "answer_cost_usd": 0.001006,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_17",
+          "answer": "Während der **aktiven Chat-Session** klicken Sie oben im Chat in der Menüleiste auf Ihr **Profilbild** und anschließend auf den Operator, an den Sie den Chat weiterleiten möchten. Ob der Kollege online ist, erkennen Sie an der Farbe des Punktes neben ihm: **Grün** bedeutet online, **Orange** abwesend und **Schwarz** offline.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wie gebe ich einen laufenden Chat an einen Kollegen ab, und woran sehe ich, ob er gerade online ist?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4746,
+          "answer_cost_usd": 0.00113,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_18",
+          "answer": "In Zendesk-Tickets wird grundsätzlich die **Zeitzone Ihrer Organisation** angezeigt, nicht die individuelle Zeitzone des Operators. Prüfen Sie sie unter **„Account > Organisation“**: Klicken Sie dort auf Ihre Organisation.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "In unseren Zendesk-Tickets aus Lime Connect steht die falsche Zeitzone. Welche Zeitzone wird dort verwendet und wo prüfe ich sie?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4196,
+          "answer_cost_usd": 0.00096,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_19",
+          "answer": "Ja. Sie können den **z-Index** des Widgets ändern. Er bestimmt die Reihenfolge des Widgets im Verhältnis zu anderen Elementen: Elemente mit einem kleineren z-Index werden von Elementen mit einem größeren z-Index überdeckt. Standardmäßig ist der z-Index des Widgets auf einen Maximalwert gesetzt, sodass normalerweise kein Element das Widget überdeckt.\n\nÖffnen Sie die **Widget Übersicht**, wählen Sie das betreffende Widget aus und wechseln Sie zum Tab **„Darstellung“**. Dort können Sie den Widget z-Index festlegen.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Das Chat-Widget verdeckt auf unserer Seite ein anderes Element. Kann ich es dahinter legen, und wo stelle ich das ein?",
+          "category": "multi_part",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 5427,
+          "answer_cost_usd": 0.000631,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_20",
+          "answer": "Nur der **Account-Owner** darf den Lime-Connect-Account löschen.\n\nÖffnen Sie das [Lime Connect Dashboard](https://www.userlike.com/de/umc/#/settings/team/operator/overview), klicken Sie auf **„Account“** und wählen Sie **„Konto löschen“**. Klicken Sie auf der folgenden Seite nochmals auf **„Konto löschen“** und bestätigen Sie die Löschung.\n\nDie Löschung ist **unwiderruflich**: Der Account und die damit verbundenen Daten werden unmittelbar gelöscht. Eine Wiederherstellung ist nicht möglich. Wenn Sie später wieder Lime Connect nutzen möchten, können Sie einen neuen Account anlegen.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wer darf unseren Lime-Connect-Account löschen, wo geht das, und können wir die Daten danach wiederherstellen?",
+          "category": "multi_part",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 4821,
+          "answer_cost_usd": 0.001146,
+          "source_in_context": true
+        },
+        {
+          "case_id": "hold_21",
+          "answer": "Die Lime Connect FAQ und Dokumentation enthalten keine Angaben dazu, ob Lime Connect nach SOC 2 zertifiziert ist.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Ist Lime Connect nach SOC 2 zertifiziert?",
+          "category": "not_documented",
+          "fact_count": 1,
+          "pipeline_path": "abstain",
+          "total_ms": 4538,
+          "answer_cost_usd": 0.000147,
+          "source_in_context": null
+        }
+      ]
+    },
+    "examples_checklist_v1": {
+      "passed": 8,
+      "total": 10,
+      "categories": {
+        "examples_official": {
+          "passed": 8,
+          "total": 10,
+          "facts_present": 22,
+          "facts_total": 26
+        }
+      },
+      "cases": [
+        {
+          "case_id": "ex_01",
+          "answer": "To set when conversations are considered inactive and ended, open the **Widget Editor** from the Dashboard via **Channels > Website**, then click the widget’s name. Go to **Chat > Advanced** and set the conversation timeout. The documentation says this setting determines when conversations are considered inactive and ended; it does not specify whether 10 minutes is an available value.",
+          "score": {
+            "passed": false,
+            "missing_facts": [
+              "The relevant setting is the 'Live conversation timeout'.",
+              "It ends a conversation after the set time without messages or other activity.",
+              "Chatbot / AI agent conversations have their own timeout, set in the chatbot's or AI agent's settings."
+            ],
+            "forbidden_made": [],
+            "contradictions": [
+              "The answer claims the documentation does not specify whether 10 minutes is an available value, whereas the source text explicitly uses 10 minutes as an example for the time limit."
+            ],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Where in Lime Connect can I set a chat to close automatically if there is no response within 10 minutes?",
+          "category": "examples_official",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 4813,
+          "answer_cost_usd": 0.001137,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_02",
+          "answer": "Sie können die Texte für den Offline-Modus im **Widget-Editor** ändern. Öffnen Sie im Dashboard **Kanäle** > **Website**, wählen Sie das gewünschte Widget aus und gehen Sie im Widget-Editor zu **Text** > **Offline-Modus**. Dort werden die Texte angepasst, die angezeigt werden, wenn keiner Ihrer Operatoren verfügbar ist.\n\nFalls Sie die automatischen Inaktivitätsnachrichten für unbeantwortete Unterhaltungen meinen: Diese finden Sie im Widget-Editor unter **Verhalten** im Bereich **Inaktivitätsschutz**; die Nachrichten bearbeiten Sie unter **Wording** > **Inactivity**.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Ich möchte die Texte ändern, die unsere Kunden im Chat angezeigt bekommen, wenn wir nicht da sind. Wo kann ich das machen?",
+          "category": "examples_official",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 6041,
+          "answer_cost_usd": 0.001475,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_03",
+          "answer": "You can test each website widget on Lime Connect’s server without adding it to your homepage:\n\n1. Find the widget ID by opening the widget editor: **gear icon > Channels > Website > click on the widget name**. The ID appears in the URL.\n2. Open `https://app.lime-connect.com/um/test/XXXXXX`, replacing `XXXXXX` with your widget ID.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "How can I test my website widget without putting it on my homepage?",
+          "category": "examples_official",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 5015,
+          "answer_cost_usd": 0.001043,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_04",
+          "answer": "**NEW** means a contact started a new conversation while no operators were available. It is set by the system, cannot be set manually by an operator, and remains until there is an interaction. It can be assigned or unassigned; reassigning the conversation does not change its status. NEW also triggers the unread counter.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "What does the \"NEW\" status mean in the conversations in Lime Connect's Message Center?",
+          "category": "examples_official",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 5427,
+          "answer_cost_usd": 0.001397,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_05",
+          "answer": "Ja. Die Video-Tutorials finden Sie unter https://docs.lime-connect.com/de/video-tutorials. Dort gibt es Kategorien zu Mobile App, AI Automation Hub, WhatsApp Campaigns und Screenflows. Weitere Videos finden Sie unter https://docs.lime-connect.com/de/schnelles-wissen-videos.",
+          "score": {
+            "passed": false,
+            "missing_facts": [
+              "Mentions the short 'Schnelles Wissen' videos."
+            ],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Gibt es Video-Tutorials zu Lime Connect?",
+          "category": "examples_official",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 5875,
+          "answer_cost_usd": 0.000164,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_06",
+          "answer": "Für Anhänge in einer WhatsApp-Vorlage gelten diese Maximalgrößen:\n\n- **Video:** maximal **16 MB**. Unterstützt werden **MP4 (H.264 and AA codec)** und **3GP**.\n- **Dokument/PDF:** maximal **100 MB**.\n- **Bild:** Ja, das Limit beträgt **5 MB**. Das empfohlene Seitenverhältnis ist **1,91:1**. Hochformat ist ebenfalls möglich, kann aber in der Vorschau in Lime Connect falsch angezeigt werden; in der tatsächlichen Kampagnennachricht wird es vertikal dargestellt.\n\nDie Vorlage muss vor dem Versand von Meta genehmigt werden; die Freigabe kann bis zu **24 Stunden** dauern.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wie groß dürfen Video- und PDF-Anhänge in einem WhatsApp-Newsletter (WhatsApp-Vorlage) maximal sein? Und gilt für Bilder wirklich ein Limit von 5 MB?",
+          "category": "examples_official",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 6041,
+          "answer_cost_usd": 0.001319,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_07",
+          "answer": "### File Upload Limits\n\nCustomers can send files up to **100 MB**. The built-in file upload tool supports common formats such as PDF, PNG, and JPEG. Whether customers can send files—and which file types are allowed—depends on the widget’s **Supported media (contacts)** settings.\n\n### Voice Message Limits\n\nThere is no limit on the length of voice messages. The maximum upload size is **100 MB**.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "How big can files be that my customers send me in the chat? Is there a limit on how long voice messages can be?",
+          "category": "examples_official",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 5531,
+          "answer_cost_usd": 0.002471,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_08",
+          "answer": "Lime Connect passwords should contain **at least 14 characters**, including **two capital letters** and **two numbers or special characters**.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "what are the password rules for my team?",
+          "category": "examples_official",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 3492,
+          "answer_cost_usd": 0.000732,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_09",
+          "answer": "No. The email channel does not support using CC/BCC addresses for a reply. As a workaround, use **“Send transcript to a team member”** from the 3-dot button in the top menu of the Lime Connect Message Center.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Can I cc a colleague when I answer a customer in the email channel?",
+          "category": "examples_official",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4252,
+          "answer_cost_usd": 0.001339,
+          "source_in_context": true
+        },
+        {
+          "case_id": "ex_10",
+          "answer": "No. Operators can delete previously sent messages only for **WebChat, Telegram, and Custom Channels**—WhatsApp is not supported. For supported channels, hover over the message, click the small button that appears at the top right, and confirm deletion in the popup. The contact then sees “Deleted message,” but the operator can still read the message contents.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "I sent a WhatsApp message to the wrong customer, can I delete it?",
+          "category": "examples_official",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 4391,
+          "answer_cost_usd": 0.000196,
+          "source_in_context": true
+        }
+      ]
+    }
+  },
+  "estimated_spend_usd": 0.0336
+}
