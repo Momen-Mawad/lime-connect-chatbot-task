@@ -1,0 +1,25 @@
+{$SITE_ADDRESS::80} {
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	@backend {
+		path /api/*
+	}
+
+	handle @backend {
+		reverse_proxy backend:3301 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		encode gzip
+		reverse_proxy frontend:3300
+	}
+}
