@@ -712,7 +712,7 @@ class ChatbotEngine:
         if not is_followup:
             query_vec = self._get_llm().embed(normalize_aliases(request.question))
 
-        if not request.bypass_cache and not has_history:
+        if self._settings.semantic_cache_enabled and not request.bypass_cache and not has_history:
             sem_hit = self._cache.get_semantic(
                 query_vec,
                 language,

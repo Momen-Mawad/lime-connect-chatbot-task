@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     cross_language_slots: int = 4
     confidence_threshold: float = 0.028
     abstention_threshold: float = 0.008
+    # Off by default: two questions can embed almost identically and still need different
+    # answers. Exact-match caching is always on.
+    semantic_cache_enabled: bool = False
     semantic_cache_threshold: float = 0.96
     llm_timeout_seconds: float = 25.0
     rewrite_timeout_seconds: float = 8.0

@@ -193,7 +193,7 @@ def test_cached_answers_are_not_served_after_pipeline_or_index_change(
     current = tmp_path / "current"
     current.symlink_to(Path("releases") / "r1")
 
-    first = _make_engine(tmp_path, store=_store(), llm=_BilingualLLM())
+    first = _make_engine(tmp_path, store=_store(), llm=_BilingualLLM(), semantic_cache=True)
     try:
         first.ask(ChatRequest(question=_QUESTION))
         assert first.ask(ChatRequest(question=second_question)).telemetry.cache_hit is True
@@ -207,7 +207,7 @@ def test_cached_answers_are_not_served_after_pipeline_or_index_change(
         current.symlink_to(Path("releases") / "r2")
 
     llm = _BilingualLLM()
-    second = _make_engine(tmp_path, store=_store(), llm=llm)
+    second = _make_engine(tmp_path, store=_store(), llm=llm, semantic_cache=True)
     try:
         response = second.ask(ChatRequest(question=second_question))
         assert response.telemetry.cache_hit is False

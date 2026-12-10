@@ -29,7 +29,7 @@ CHATBOT_REQUEST_DURATION_SECONDS = Histogram(
 
 CHATBOT_CACHE_HITS_TOTAL = Counter(
     "chatbot_cache_hits_total",
-    "Total chatbot responses served from exact or semantic query cache.",
+    "Total chatbot responses served from the query cache.",
     registry=METRICS_REGISTRY,
 )
 

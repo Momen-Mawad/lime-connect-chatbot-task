@@ -163,12 +163,14 @@ def _make_engine(
     *,
     store: _FakeStore,
     llm: _FakeLLMClient,
+    semantic_cache: bool = False,
 ) -> ChatbotEngine:
     settings = Settings(
         openrouter_api_key="test-key",
         data_dir=tmp_path,
         confidence_threshold=0.028,
         abstention_threshold=0.008,
+        semantic_cache_enabled=semantic_cache,
         semantic_cache_threshold=0.96,
     )
     return ChatbotEngine(
@@ -237,7 +239,7 @@ def test_cache_hit_returns_without_llm_call(tmp_path: Path) -> None:
         default_vector=[1.0, 0.0, 0.0],
         citation_urls=[str(chunk.chunk.url)],
     )
-    engine = _make_engine(tmp_path, store=store, llm=llm)
+    engine = _make_engine(tmp_path, store=store, llm=llm, semantic_cache=True)
     try:
         first = engine.ask(ChatRequest(question="How do I set live conversation timeout?"))
         assert first.telemetry.pipeline_path == PipelinePath.FAST_PATH
@@ -267,6 +269,36 @@ def test_cache_hit_returns_without_llm_call(tmp_path: Path) -> None:
         assert bypassed.telemetry.cache_hit is False
         assert llm.generate_calls == 2
         assert len(store.calls) == 6
+    finally:
+        engine.close()
+
+
+def test_semantic_cache_is_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SEMANTIC_CACHE_ENABLED", raising=False)
+    assert Settings(_env_file=None).semantic_cache_enabled is False  # type: ignore[call-arg]  # - pydantic-settings init kwarg
+
+
+def test_similar_question_is_answered_fresh_unless_semantic_cache_enabled(tmp_path: Path) -> None:
+    """By default only an exact repeat is served from cache."""
+    chunk = _sample_retrieved_chunk(score=0.032)
+    store = _FakeStore([[chunk]] * 6)
+    llm = _FakeLLMClient(
+        vectors_by_substring={"configure": [0.99, 0.10, 0.0]},
+        default_vector=[1.0, 0.0, 0.0],
+        citation_urls=[str(chunk.chunk.url)],
+    )
+    engine = _make_engine(tmp_path, store=store, llm=llm)
+    try:
+        engine.ask(ChatRequest(question="How do I set live conversation timeout?"))
+        similar = engine.ask(
+            ChatRequest(question="Where can I configure live conversation timeout?")
+        )
+        assert similar.telemetry.cache_hit is False
+        assert llm.generate_calls == 2
+
+        exact = engine.ask(ChatRequest(question="How do I set live conversation timeout?"))
+        assert exact.telemetry.pipeline_path == PipelinePath.CACHE_HIT
+        assert llm.generate_calls == 2
     finally:
         engine.close()
 
