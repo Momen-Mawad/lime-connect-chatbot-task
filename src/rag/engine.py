@@ -1,0 +1,734 @@
+from __future__ import annotations
+
+import atexit
+import logging
+import threading
+import time
+import uuid
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Literal
+
+from openai import OpenAIError
+
+from src.config import Settings, get_settings, resolve_index_dir
+from src.rag.cache import QueryCache
+from src.rag.guardrails import (
+    classify_pre_route,
+    get_abstention_message,
+    get_upstream_error_message,
+)
+from src.rag.llm_client import LLMResult, OpenRouterClient
+from src.rag.telemetry import TelemetryLogger, get_tracer
+from src.retrieval.store import HybridIndexStore
+from src.schemas.models import (
+    ChatRequest,
+    ChatResponse,
+    Citation,
+    HealthResponse,
+    LanguageCode,
+    PipelinePath,
+    RetrievedChunk,
+    TelemetryMetrics,
+)
+from src.utils.language import detect_language, normalize_aliases
+
+logger = logging.getLogger(__name__)
+
+_DEFAULT_ENGINE_LOCK = threading.Lock()
+_DEFAULT_ENGINE: ChatbotEngine | None = None
+_SERVICE_VERSION = "0.1.0"
+
+
+@dataclass(frozen=True)
+class _RetrievalOutcome:
+    path: PipelinePath
+    chunks: list[RetrievedChunk]
+    retrieval_ms: float
+    rerank_ms: float
+    extra_prompt_tokens: int
+    extra_completion_tokens: int
+    extra_cost_usd: float
+
+
+def _excerpt_parent_text(parent_text: str, child_text: str, max_chars: int = 5000) -> str:
+    if len(parent_text) <= max_chars:
+        return parent_text
+
+    body = child_text
+    if body.startswith("[Breadcrumb:") and "\n" in body:
+        body = body.split("\n", 1)[1].strip()
+    anchor = body[:120].strip()
+    pos = parent_text.find(anchor) if anchor else -1
+    if pos == -1:
+        return parent_text[:max_chars]
+
+    half = max_chars // 2
+    start = max(0, pos - half)
+    end = min(len(parent_text), start + max_chars)
+    start = max(0, end - max_chars)
+    return parent_text[start:end]
+
+
+def _format_context(chunks: list[RetrievedChunk]) -> str:
+    sections: list[str] = []
+    for idx, item in enumerate(chunks, start=1):
+        c = item.chunk
+        section = c.section_path or c.title
+        excerpt = _excerpt_parent_text(c.parent_text, c.text)
+        sections.append(
+            f"[Source {idx}]\n"
+            f"Title: {c.title}\n"
+            f"URL: {c.url}\n"
+            f"Section: {section}\n"
+            f"Content:\n{excerpt}"
+        )
+    return "\n\n---\n\n".join(sections)
+
+
+def _merge_retrieved_chunks(
+    primary: list[RetrievedChunk],
+    secondary: list[RetrievedChunk],
+    top_k: int,
+) -> list[RetrievedChunk]:
+    """Interleave fallback-rewrite hits with primary hits, deduplicating by parent_id."""
+    merged: list[RetrievedChunk] = []
+    seen_parents: set[str] = set()
+    max_len = max(len(primary), len(secondary))
+
+    for idx in range(max_len):
+        for source_list in (secondary, primary):
+            if idx >= len(source_list):
+                continue
+            item = source_list[idx]
+            pid = item.chunk.parent_id
+            if pid in seen_parents:
+                continue
+            seen_parents.add(pid)
+            merged.append(item)
+            if len(merged) >= top_k:
+                return merged
+    return merged
+
+
+def _select_citations(
+    chunks: list[RetrievedChunk],
+    citation_urls: list[str],
+    *,
+    include_citations: bool,
+    confidence: float,
+) -> list[Citation]:
+    if not include_citations or not chunks or confidence < 0.2:
+        return []
+
+    by_url: dict[str, RetrievedChunk] = {}
+    for item in chunks:
+        url_str = str(item.chunk.url)
+        if url_str not in by_url:
+            by_url[url_str] = item
+
+    selected: list[Citation] = []
+    seen_urls: set[str] = set()
+
+    for raw_url in citation_urls:
+        cleaned = raw_url.strip()
+        if cleaned in by_url and cleaned not in seen_urls:
+            seen_urls.add(cleaned)
+            item = by_url[cleaned]
+            selected.append(_to_citation(item))
+
+    if not selected:
+        for item in chunks[:2]:
+            url_str = str(item.chunk.url)
+            if url_str not in seen_urls:
+                seen_urls.add(url_str)
+                selected.append(_to_citation(item))
+
+    return selected
+
+
+def _to_citation(item: RetrievedChunk) -> Citation:
+    return Citation(
+        title=item.chunk.title,
+        url=item.chunk.url,
+        source=item.chunk.source,
+        section_path=item.chunk.section_path,
+        score=round(item.score, 6),
+    )
+
+
+def _build_cache_hit_response(
+    cached: ChatResponse,
+    *,
+    request_id: str,
+    model: str,
+    similarity: float,
+    total_ms: float,
+    include_citations: bool,
+) -> ChatResponse:
+    metrics = TelemetryMetrics(
+        request_id=request_id,
+        pipeline_path=PipelinePath.CACHE_HIT,
+        model=model,
+        retrieval_ms=0.0,
+        rerank_ms=0.0,
+        llm_ms=0.0,
+        ttft_ms=0.0,
+        total_ms=total_ms,
+        prompt_tokens=0,
+        completion_tokens=0,
+        estimated_cost_usd=0.0,
+        cache_hit=True,
+        cache_similarity=similarity,
+    )
+    return ChatResponse(
+        answer=cached.answer,
+        language=cached.language,
+        citations=cached.citations if include_citations else [],
+        telemetry=metrics,
+        created_at=datetime.now(UTC),
+    )
+
+
+def _build_static_response(
+    *,
+    answer_text: str,
+    language: LanguageCode,
+    request_id: str,
+    pipeline_path: PipelinePath,
+    model: str,
+    retrieval_ms: float = 0.0,
+    rerank_ms: float = 0.0,
+    total_ms: float = 0.0,
+    prompt_tokens: int = 0,
+    completion_tokens: int = 0,
+    estimated_cost_usd: float = 0.0,
+) -> ChatResponse:
+    metrics = TelemetryMetrics(
+        request_id=request_id,
+        pipeline_path=pipeline_path,
+        model=model,
+        retrieval_ms=retrieval_ms,
+        rerank_ms=rerank_ms,
+        llm_ms=0.0,
+        ttft_ms=0.0,
+        total_ms=total_ms,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        estimated_cost_usd=estimated_cost_usd,
+        cache_hit=False,
+        cache_similarity=None,
+    )
+    return ChatResponse(
+        answer=answer_text,
+        language=language,
+        citations=[],
+        telemetry=metrics,
+        created_at=datetime.now(UTC),
+    )
+
+
+def _response_to_sse_events(
+    response: ChatResponse,
+    *,
+    include_citations: bool = True,
+) -> Iterator[dict[str, object]]:
+    yield {"event": "token", "data": {"token": response.answer}}
+    if include_citations and response.citations:
+        yield {
+            "event": "citations",
+            "data": {"citations": [c.model_dump(mode="json") for c in response.citations]},
+        }
+    yield {
+        "event": "done",
+        "data": response.model_dump(mode="json"),
+    }
+
+
+class ChatbotEngine:
+    """Adaptive hybrid-RAG state machine behind a single Pydantic boundary."""
+
+    def __init__(
+        self,
+        *,
+        settings: Settings | None = None,
+        store: HybridIndexStore | None = None,
+        llm_client: OpenRouterClient | None = None,
+        cache: QueryCache | None = None,
+        telemetry: TelemetryLogger | None = None,
+    ) -> None:
+        self._settings = settings or get_settings()
+        self._store = store or HybridIndexStore(
+            resolve_index_dir(self._settings.data_dir),
+            reranker_model=self._settings.reranker_model,
+        )
+        self._llm: OpenRouterClient | None = llm_client
+        self._llm_lock = threading.Lock()
+        state_dir = self._settings.resolved_state_dir
+        self._cache = cache or QueryCache(state_dir / "cache.db")
+        self._telemetry = telemetry or TelemetryLogger(state_dir / "telemetry.db")
+        self._tracer = get_tracer(self._settings)
+
+    def _get_llm(self) -> OpenRouterClient:
+        if self._llm is None:
+            with self._llm_lock:
+                if self._llm is None:
+                    self._llm = OpenRouterClient(self._settings)
+        return self._llm
+
+    def close(self) -> None:
+        """Release index, cache, and telemetry handles."""
+        self._store.close()
+        self._cache.close()
+        self._telemetry.close()
+
+    def health(self) -> HealthResponse:
+        """Verify embedded SQLite FTS5 and Qdrant Local index readiness."""
+        fts_count, vector_count = self._store.count()
+        status: Literal["ok", "degraded"] = (
+            "ok" if fts_count > 0 and vector_count > 0 else "degraded"
+        )
+        return HealthResponse(
+            status=status,
+            fts_chunk_count=fts_count,
+            vector_chunk_count=vector_count,
+            model=self._settings.chatbot_model,
+            version=_SERVICE_VERSION,
+        )
+
+    def retrieve_only(
+        self,
+        question: str,
+        language_hint: LanguageCode | None = None,
+        use_reranker: bool | None = None,
+    ) -> tuple[LanguageCode, list[RetrievedChunk], float, float]:
+        """Run deterministic language detection + hybrid retrieval without LLM generation."""
+        language = language_hint or detect_language(question)
+        normalized = normalize_aliases(question)
+        rerank = self._settings.reranker_enabled if use_reranker is None else use_reranker
+        query_vec = self._get_llm().embed(normalized)
+        chunks, retrieval_ms, rerank_ms = self._store.search(
+            query=normalized,
+            query_vector=query_vec,
+            language=language,
+            top_k=self._settings.retrieval_top_k,
+            use_reranker=rerank,
+        )
+        return language, chunks, retrieval_ms, rerank_ms
+
+    def _retrieve_with_fallback(
+        self,
+        *,
+        question: str,
+        normalized_question: str,
+        query_vec: list[float],
+        language: LanguageCode,
+        use_reranker: bool,
+    ) -> _RetrievalOutcome:
+        with self._tracer.start_as_current_span("retrieve"):
+            primary_chunks, retrieval_ms, rerank_ms = self._store.search(
+                query=normalized_question,
+                query_vector=query_vec,
+                language=language,
+                top_k=self._settings.retrieval_top_k,
+                use_reranker=use_reranker,
+            )
+
+        best_score = max((c.score for c in primary_chunks), default=0.0)
+        if primary_chunks and best_score >= self._settings.confidence_threshold:
+            return _RetrievalOutcome(
+                path=PipelinePath.FAST_PATH,
+                chunks=primary_chunks,
+                retrieval_ms=retrieval_ms,
+                rerank_ms=rerank_ms,
+                extra_prompt_tokens=0,
+                extra_completion_tokens=0,
+                extra_cost_usd=0.0,
+            )
+
+        with self._tracer.start_as_current_span("fallback_rewrite"):
+            llm = self._get_llm()
+            rewritten, rw_ptok, rw_ctok, rw_cost = llm.rewrite_query(question, language)
+            rw_normalized = normalize_aliases(rewritten)
+            rw_vec = llm.embed(rw_normalized)
+            fallback_chunks, fb_ret_ms, fb_rerank_ms = self._store.search(
+                query=rw_normalized,
+                query_vector=rw_vec,
+                language=language,
+                top_k=self._settings.retrieval_top_k,
+                use_reranker=use_reranker,
+            )
+
+        merged = _merge_retrieved_chunks(
+            primary_chunks,
+            fallback_chunks,
+            self._settings.retrieval_top_k,
+        )
+        merged_best = max((c.score for c in merged), default=0.0)
+        total_retrieval_ms = retrieval_ms + fb_ret_ms
+        total_rerank_ms = rerank_ms + fb_rerank_ms
+
+        if not merged or merged_best < self._settings.abstention_threshold:
+            return _RetrievalOutcome(
+                path=PipelinePath.ABSTAIN,
+                chunks=merged,
+                retrieval_ms=total_retrieval_ms,
+                rerank_ms=total_rerank_ms,
+                extra_prompt_tokens=rw_ptok,
+                extra_completion_tokens=rw_ctok,
+                extra_cost_usd=rw_cost,
+            )
+
+        return _RetrievalOutcome(
+            path=PipelinePath.FALLBACK_REWRITE,
+            chunks=merged,
+            retrieval_ms=total_retrieval_ms,
+            rerank_ms=total_rerank_ms,
+            extra_prompt_tokens=rw_ptok,
+            extra_completion_tokens=rw_ctok,
+            extra_cost_usd=rw_cost,
+        )
+
+    def _prepare_rag_context(
+        self,
+        *,
+        request: ChatRequest,
+        request_id: str,
+        language: LanguageCode,
+        effective_model: str,
+        use_reranker: bool,
+        t_start: float,
+    ) -> tuple[ChatResponse | None, _RetrievalOutcome | None, list[float]]:
+        if not request.bypass_cache:
+            exact_hit = self._cache.get_exact(request.question, language, effective_model)
+            if exact_hit is not None:
+                total_ms = (time.perf_counter() - t_start) * 1000.0
+                return (
+                    _build_cache_hit_response(
+                        exact_hit,
+                        request_id=request_id,
+                        model=effective_model,
+                        similarity=1.0,
+                        total_ms=total_ms,
+                        include_citations=request.include_citations,
+                    ),
+                    None,
+                    [],
+                )
+
+        normalized = normalize_aliases(request.question)
+        query_vec = self._get_llm().embed(normalized)
+
+        if not request.bypass_cache:
+            sem_hit = self._cache.get_semantic(
+                query_vec,
+                language,
+                effective_model,
+                self._settings.semantic_cache_threshold,
+            )
+            if sem_hit is not None:
+                cached_resp, sim = sem_hit
+                total_ms = (time.perf_counter() - t_start) * 1000.0
+                return (
+                    _build_cache_hit_response(
+                        cached_resp,
+                        request_id=request_id,
+                        model=effective_model,
+                        similarity=sim,
+                        total_ms=total_ms,
+                        include_citations=request.include_citations,
+                    ),
+                    None,
+                    query_vec,
+                )
+
+        outcome = self._retrieve_with_fallback(
+            question=request.question,
+            normalized_question=normalized,
+            query_vec=query_vec,
+            language=language,
+            use_reranker=use_reranker,
+        )
+        if outcome.path == PipelinePath.ABSTAIN:
+            total_ms = (time.perf_counter() - t_start) * 1000.0
+            abstention = _build_static_response(
+                answer_text=get_abstention_message(language),
+                language=language,
+                request_id=request_id,
+                pipeline_path=PipelinePath.ABSTAIN,
+                model=effective_model,
+                retrieval_ms=outcome.retrieval_ms,
+                rerank_ms=outcome.rerank_ms,
+                total_ms=total_ms,
+                prompt_tokens=outcome.extra_prompt_tokens,
+                completion_tokens=outcome.extra_completion_tokens,
+                estimated_cost_usd=outcome.extra_cost_usd,
+            )
+            return abstention, outcome, query_vec
+
+        return None, outcome, query_vec
+
+    def _finalize_response(
+        self,
+        *,
+        request: ChatRequest,
+        request_id: str,
+        language: LanguageCode,
+        effective_model: str,
+        outcome: _RetrievalOutcome,
+        llm_result: LLMResult,
+        query_vec: list[float],
+        t_start: float,
+    ) -> ChatResponse:
+        citations = _select_citations(
+            outcome.chunks,
+            llm_result.citation_urls,
+            include_citations=request.include_citations,
+            confidence=llm_result.confidence,
+        )
+        effective_path = outcome.path
+        if llm_result.confidence < 0.25 and not llm_result.citation_urls:
+            effective_path = PipelinePath.ABSTAIN
+        total_ms = (time.perf_counter() - t_start) * 1000.0
+        metrics = TelemetryMetrics(
+            request_id=request_id,
+            pipeline_path=effective_path,
+            model=effective_model,
+            retrieval_ms=outcome.retrieval_ms,
+            rerank_ms=outcome.rerank_ms,
+            llm_ms=llm_result.llm_ms,
+            ttft_ms=llm_result.ttft_ms,
+            total_ms=total_ms,
+            prompt_tokens=llm_result.prompt_tokens + outcome.extra_prompt_tokens,
+            completion_tokens=llm_result.completion_tokens + outcome.extra_completion_tokens,
+            estimated_cost_usd=llm_result.estimated_cost_usd + outcome.extra_cost_usd,
+            cache_hit=False,
+            cache_similarity=None,
+        )
+        response = ChatResponse(
+            answer=llm_result.answer_markdown or get_abstention_message(language),
+            language=language,
+            citations=citations,
+            telemetry=metrics,
+            created_at=datetime.now(UTC),
+        )
+        if not request.bypass_cache and llm_result.confidence >= 0.2 and query_vec:
+            self._cache.put(request.question, language, effective_model, query_vec, response)
+        return response
+
+    def ask(
+        self,
+        request: ChatRequest,
+        model_override: str | None = None,
+        reranker_override: bool | None = None,
+    ) -> ChatResponse:
+        """Execute the full adaptive RAG state machine and return a validated ChatResponse."""
+        t_start = time.perf_counter()
+        request_id = uuid.uuid4().hex
+        effective_model = model_override or self._settings.chatbot_model
+        use_reranker = (
+            self._settings.reranker_enabled if reranker_override is None else reranker_override
+        )
+        language = request.language_hint or detect_language(request.question)
+
+        with self._tracer.start_as_current_span("chatbot.ask"):
+            pre_path, pre_answer = classify_pre_route(request.question, language)
+            if pre_path is not None and pre_answer is not None:
+                response = _build_static_response(
+                    answer_text=pre_answer,
+                    language=language,
+                    request_id=request_id,
+                    pipeline_path=pre_path,
+                    model="deterministic-router",
+                    total_ms=(time.perf_counter() - t_start) * 1000.0,
+                )
+                self._telemetry.log(response.telemetry)
+                return response
+
+            try:
+                early_response, outcome, query_vec = self._prepare_rag_context(
+                    request=request,
+                    request_id=request_id,
+                    language=language,
+                    effective_model=effective_model,
+                    use_reranker=use_reranker,
+                    t_start=t_start,
+                )
+                if early_response is not None:
+                    self._telemetry.log(early_response.telemetry)
+                    return early_response
+                if outcome is None:
+                    raise RuntimeError(
+                        "RAG context preparation returned neither response nor outcome."
+                    )
+
+                context = _format_context(outcome.chunks)
+                with self._tracer.start_as_current_span("llm_generate"):
+                    llm_result = self._get_llm().generate_answer(
+                        request.question,
+                        context,
+                        language,
+                        model=effective_model,
+                    )
+
+                response = self._finalize_response(
+                    request=request,
+                    request_id=request_id,
+                    language=language,
+                    effective_model=effective_model,
+                    outcome=outcome,
+                    llm_result=llm_result,
+                    query_vec=query_vec,
+                    t_start=t_start,
+                )
+            except (OpenAIError, RuntimeError):
+                logger.exception(
+                    "Upstream failure during RAG execution (request_id=%s)",
+                    request_id,
+                )
+                response = _build_static_response(
+                    answer_text=get_upstream_error_message(language),
+                    language=language,
+                    request_id=request_id,
+                    pipeline_path=PipelinePath.ABSTAIN,
+                    model=effective_model,
+                    total_ms=(time.perf_counter() - t_start) * 1000.0,
+                )
+
+            self._telemetry.log(response.telemetry)
+            return response
+
+    def _stream_rag_completion(
+        self,
+        *,
+        request: ChatRequest,
+        request_id: str,
+        language: LanguageCode,
+        effective_model: str,
+        use_reranker: bool,
+        t_start: float,
+    ) -> Iterator[dict[str, object]]:
+        early_response, outcome, query_vec = self._prepare_rag_context(
+            request=request,
+            request_id=request_id,
+            language=language,
+            effective_model=effective_model,
+            use_reranker=use_reranker,
+            t_start=t_start,
+        )
+        if early_response is not None:
+            self._telemetry.log(early_response.telemetry)
+            yield from _response_to_sse_events(
+                early_response,
+                include_citations=request.include_citations,
+            )
+            return
+        if outcome is None:
+            raise RuntimeError("RAG context preparation returned neither response nor outcome.")
+
+        context = _format_context(outcome.chunks)
+        final_result: LLMResult | None = None
+        emitted_tokens = False
+        for token_chunk, maybe_result in self._get_llm().stream_answer(
+            request.question,
+            context,
+            language,
+            model=effective_model,
+        ):
+            if token_chunk:
+                emitted_tokens = True
+                yield {"event": "token", "data": {"token": token_chunk}}
+            if maybe_result is not None:
+                final_result = maybe_result
+
+        if final_result is None:
+            raise RuntimeError("Streaming completion terminated without final telemetry.")
+
+        response = self._finalize_response(
+            request=request,
+            request_id=request_id,
+            language=language,
+            effective_model=effective_model,
+            outcome=outcome,
+            llm_result=final_result,
+            query_vec=query_vec,
+            t_start=t_start,
+        )
+        self._telemetry.log(response.telemetry)
+        if not emitted_tokens:
+            yield {"event": "token", "data": {"token": response.answer}}
+        if request.include_citations and response.citations:
+            yield {
+                "event": "citations",
+                "data": {"citations": [c.model_dump(mode="json") for c in response.citations]},
+            }
+        yield {
+            "event": "done",
+            "data": response.model_dump(mode="json"),
+        }
+
+    def ask_stream(self, request: ChatRequest) -> Iterator[dict[str, object]]:
+        """Stream SSE-ready token, citations, and telemetry dicts for a ChatRequest."""
+        t_start = time.perf_counter()
+        request_id = uuid.uuid4().hex
+        effective_model = self._settings.chatbot_model
+        use_reranker = self._settings.reranker_enabled
+        language = request.language_hint or detect_language(request.question)
+
+        pre_path, pre_answer = classify_pre_route(request.question, language)
+        if pre_path is not None and pre_answer is not None:
+            response = _build_static_response(
+                answer_text=pre_answer,
+                language=language,
+                request_id=request_id,
+                pipeline_path=pre_path,
+                model="deterministic-router",
+                total_ms=(time.perf_counter() - t_start) * 1000.0,
+            )
+            self._telemetry.log(response.telemetry)
+            yield from _response_to_sse_events(
+                response,
+                include_citations=request.include_citations,
+            )
+            return
+
+        try:
+            yield from self._stream_rag_completion(
+                request=request,
+                request_id=request_id,
+                language=language,
+                effective_model=effective_model,
+                use_reranker=use_reranker,
+                t_start=t_start,
+            )
+        except (OpenAIError, RuntimeError):
+            logger.exception("Upstream failure during RAG streaming (request_id=%s)", request_id)
+            fallback = _build_static_response(
+                answer_text=get_upstream_error_message(language),
+                language=language,
+                request_id=request_id,
+                pipeline_path=PipelinePath.ABSTAIN,
+                model=effective_model,
+                total_ms=(time.perf_counter() - t_start) * 1000.0,
+            )
+            self._telemetry.log(fallback.telemetry)
+            yield from _response_to_sse_events(
+                fallback,
+                include_citations=request.include_citations,
+            )
+
+
+def get_default_engine(settings: Settings | None = None) -> ChatbotEngine:
+    """Return the process-wide ChatbotEngine singleton, or an engine bound to custom settings."""
+    global _DEFAULT_ENGINE
+    if settings is not None:
+        return ChatbotEngine(settings=settings)
+
+    if _DEFAULT_ENGINE is None:
+        with _DEFAULT_ENGINE_LOCK:
+            if _DEFAULT_ENGINE is None:
+                engine = ChatbotEngine()
+                atexit.register(engine.close)
+                _DEFAULT_ENGINE = engine
+    return _DEFAULT_ENGINE
