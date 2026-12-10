@@ -1,7 +1,7 @@
 # Project Status & Execution Roadmap
 
 **Last Updated:** 2026-12-10  
-**Current Milestone / Focus:** Wave 5A Complete (Documentation & System of Record) — Ready for Wave 5B (GitHub Repo & AWS Lightsail Deploy)  
+**Current Milestone / Focus:** Wave 5B Complete — Public GitHub Repo, Green CI & Live AWS Lightsail Production (`https://lime-connect.momen-mawad.com`)  
 **Spec:** [`docs/exec-plans/completed/lime-connect-chatbot.md`](docs/exec-plans/completed/lime-connect-chatbot.md) (`COMPLETED`)
 
 ---
@@ -297,7 +297,7 @@ Wave 5:   └──────────┴──────────┴�
     - `README.md` documents zero-friction `chatbot.answer(q)` usage, live demo unlock notes, architecture summary, and embeds the auto-generated 4-model Pareto ablation table from `evals/results/pareto_report.md`.
     - `AGENTS.md` stays concise (~100 lines) as Map-and-Pointer router; `ARCHITECTURE.md` and `docs/generated/api-routes.md` match implemented code 1:1.
 
-- [ ] **Ticket 21: Public GitHub Repository, Branch Protection & Green CI**
+- [x] **Ticket 21: Public GitHub Repository, Branch Protection & Green CI** — `DONE`
   - **Owner:** `devops-infra-builder`
   - **Dependencies:** `Ticket 3, Ticket 15, Ticket 20`
   - **Owned Files:**
@@ -306,7 +306,7 @@ Wave 5:   └──────────┴──────────┴�
     - Public GitHub repo created and pushed; `main` branch protection enabled (owner-only push/merge, required `ci.yml` status checks, no force-push).
     - GitHub `production` environment secrets configured without hardcoding any passphrase or API key in git; `.github/workflows/ci.yml` passes green on GitHub.
 
-- [ ] **Ticket 22: AWS Lightsail Provisioning (2GB Swap), Live Deployment & Smoke Verification**
+- [x] **Ticket 22: AWS Lightsail Provisioning (2GB Swap), Live Deployment & Smoke Verification** — `DONE`
   - **Owner:** `devops-infra-builder`
   - **Dependencies:** `Ticket 21`
   - **Owned Files:**
