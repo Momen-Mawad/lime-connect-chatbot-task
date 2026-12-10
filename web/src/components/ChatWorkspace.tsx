@@ -407,19 +407,9 @@ export function ChatWorkspace() {
                 <path d="M8 14h5" />
               </svg>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
-                  {t.header.brandName}
-                </span>
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#065F46] ring-1 ring-emerald-700/15">
-                  {t.header.badgeTitle}
-                </span>
-              </div>
-              <p className="hidden text-xs text-slate-600 sm:block">
-                {t.header.subtitle}
-              </p>
-            </div>
+            <span className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              {t.header.brandName}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -648,26 +638,7 @@ export function ChatWorkspace() {
               <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[11px]">
                 Shift+Enter
               </kbd>{" "}
-              {t.composer.hintNewlineSuffix} {t.composer.groundedIn}{" "}
-              <a
-                href="https://faq.lime-connect.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-[#047857] underline-offset-2 hover:underline"
-              >
-                faq.lime-connect.com
-              </a>{" "}
-              &amp;{" "}
-              <a
-                href="https://docs.lime-connect.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-[#047857] underline-offset-2 hover:underline"
-              >
-                docs.lime-connect.com
-              </a>
-              . {t.composer.indexUpdatedLabel}{" "}
-              <time dateTime="2026-12-10">2026-12-10</time>.
+              {t.composer.hintNewlineSuffix}
             </p>
           </div>
         </main>

@@ -255,6 +255,12 @@ test.describe("Lime Connect Product Assistant E2E", () => {
       "https://faq.lime-connect.com/en/articles/conversation-timeout"
     );
 
+    // Source pills show the title only (no domain badge), which is also the link name.
+    await expect(docsLink).toHaveText("Website Widget Chat Behaviour");
+    await expect(docsLink).toHaveAccessibleName("Website Widget Chat Behaviour");
+    await expect(faqLink).toHaveText("Conversation Timeout FAQ");
+    await expect(faqLink).toHaveAccessibleName("Conversation Timeout FAQ");
+
     await page.getByRole("button", { name: /Inspector/i }).click();
 
     const inspector = page.getByRole("complementary", {
@@ -574,7 +580,7 @@ test.describe("Lime Connect Product Assistant E2E", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
 
     await expect(
-      page.getByText("Produkt-Assistent", { exact: true })
+      page.getByText("Lime Connect Assistent", { exact: true })
     ).toBeVisible();
     await expect(page.getByText("1.420 Chunks indexiert")).toBeVisible();
     await expect(
@@ -595,9 +601,7 @@ test.describe("Lime Connect Product Assistant E2E", () => {
       ).toBeVisible();
     }
     await expect(
-      page.getByPlaceholder(
-        "Fragen zu Lime Connect-Funktionen, Limits oder Einrichtung (EN / DE)..."
-      )
+      page.getByPlaceholder("Fragen zu Lime Connect")
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Senden — Frage senden" })

@@ -9,16 +9,6 @@ interface CitationPillsProps {
   locale: UiLocale;
 }
 
-function getDisplayHost(url: string, source: Citation["source"]): string {
-  try {
-    const parsed = new URL(url);
-    return parsed.hostname;
-  } catch {
-    // Fallback to canonical Lime Connect subdomain when URL parsing fails.
-    return source === "faq" ? "faq.lime-connect.com" : "docs.lime-connect.com";
-  }
-}
-
 export function CitationPills({ citations, locale }: CitationPillsProps) {
   if (citations.length === 0) {
     return null;
@@ -33,9 +23,7 @@ export function CitationPills({ citations, locale }: CitationPillsProps) {
       </p>
       <ul className="flex flex-wrap gap-2" aria-label={t.messages.sourcesListAriaLabel}>
         {citations.map((citation, index) => {
-          const host = getDisplayHost(citation.url, citation.source);
-          const isFaq = citation.source === "faq" || host.includes("faq.");
-          const Icon = isFaq ? HelpCircle : BookOpen;
+          const Icon = citation.source === "faq" ? HelpCircle : BookOpen;
 
           return (
             <li key={`${citation.url}-${index}`}>
@@ -54,9 +42,6 @@ export function CitationPills({ citations, locale }: CitationPillsProps) {
                   className="h-3.5 w-3.5 shrink-0 text-[#047857]"
                   aria-hidden="true"
                 />
-                <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#065F46] ring-1 ring-emerald-700/15">
-                  {host}
-                </span>
                 <span className="truncate max-w-[200px] sm:max-w-[260px]">
                   {citation.title}
                 </span>

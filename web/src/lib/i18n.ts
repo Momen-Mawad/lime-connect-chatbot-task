@@ -24,8 +24,6 @@ export interface UiDictionary {
   };
   header: {
     brandName: string;
-    badgeTitle: string;
-    subtitle: string;
     healthAriaLabel: string;
     chunksIndexed: (formattedCount: string) => string;
     checkingIndex: string;
@@ -68,8 +66,6 @@ export interface UiDictionary {
     hintEnterPrefix: string;
     hintSendMiddle: string;
     hintNewlineSuffix: string;
-    groundedIn: string;
-    indexUpdatedLabel: string;
     generationStopped: string;
     unexpectedError: string;
   };
@@ -130,9 +126,7 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
       deAriaLabel: "DE — Switch interface language to German",
     },
     header: {
-      brandName: "Lime Connect",
-      badgeTitle: "Product Assistant",
-      subtitle: "Grounded in official FAQ & Docs (EN & DE)",
+      brandName: "Lime Connect Assistant",
       healthAriaLabel: "Backend index health",
       chunksIndexed: (formattedCount) => `${formattedCount} chunks indexed`,
       checkingIndex: "Checking index...",
@@ -170,8 +164,7 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
     },
     composer: {
       inputLabel: "Ask a question about Lime Connect in English or German",
-      inputPlaceholder:
-        "Ask about Lime Connect features, limits, or setup (EN / DE)...",
+      inputPlaceholder: "Ask about Lime Connect",
       stopAriaLabel: "Stop — Stop generating response",
       stopButton: "Stop",
       sendAriaLabel: "Ask — Send question",
@@ -179,8 +172,6 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
       hintEnterPrefix: "Press",
       hintSendMiddle: "to send,",
       hintNewlineSuffix: "for a new line.",
-      groundedIn: "Grounded in",
-      indexUpdatedLabel: "Index updated",
       generationStopped: "Generation stopped.",
       unexpectedError:
         "An unexpected error occurred while contacting the assistant.",
@@ -279,9 +270,7 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
       deAriaLabel: "DE — Oberfläche auf Deutsch umstellen",
     },
     header: {
-      brandName: "Lime Connect",
-      badgeTitle: "Produkt-Assistent",
-      subtitle: "Basiert auf offiziellen FAQ & Docs (EN & DE)",
+      brandName: "Lime Connect Assistent",
       healthAriaLabel: "Status des Backend-Index",
       chunksIndexed: (formattedCount) => `${formattedCount} Chunks indexiert`,
       checkingIndex: "Index wird geprüft...",
@@ -321,8 +310,7 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
     },
     composer: {
       inputLabel: "Frage zu Lime Connect auf Deutsch oder Englisch stellen",
-      inputPlaceholder:
-        "Fragen zu Lime Connect-Funktionen, Limits oder Einrichtung (EN / DE)...",
+      inputPlaceholder: "Fragen zu Lime Connect",
       stopAriaLabel: "Stopp — Antwortgenerierung stoppen",
       stopButton: "Stopp",
       sendAriaLabel: "Senden — Frage senden",
@@ -330,8 +318,6 @@ export const UI_DICTIONARIES: Record<UiLocale, UiDictionary> = {
       hintEnterPrefix: "Drücken Sie",
       hintSendMiddle: "zum Senden,",
       hintNewlineSuffix: "für eine neue Zeile.",
-      groundedIn: "Basiert auf",
-      indexUpdatedLabel: "Indexstand",
       generationStopped: "Generierung gestoppt.",
       unexpectedError:
         "Bei der Anfrage an den Assistenten ist ein unerwarteter Fehler aufgetreten.",

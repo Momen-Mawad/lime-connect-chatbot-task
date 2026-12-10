@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential_jitter
 
 from src.config import Settings, get_settings
+from src.rag.source_marker import SOURCE_MARKER_PREFIX, SourceMarkerFilter
 from src.schemas.models import ChatTurn, LanguageCode, SearchQueries, StructuredLLMAnswer
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,9 @@ class LLMResult:
     llm_ms: float
     ttft_ms: float
     estimated_cost_usd: float
+    # Streaming only: [Source N] numbers the model marked as used.
+    used_sources: tuple[int, ...] = ()
+    cacheable: bool = True
 
 
 def _is_retryable_error(exc: BaseException) -> bool:
@@ -169,7 +173,13 @@ def _build_streaming_messages(
 ) -> list[ChatCompletionMessageParam]:
     system_prompt = (
         f"{_build_grounding_rules(language)}\n\n"
-        "Output format: Respond directly with clean, helpful Markdown (do NOT wrap in JSON)."
+        "Output format: Respond directly with clean, helpful Markdown (do NOT wrap in JSON).\n"
+        "After the answer, add one final line in exactly this form: "
+        f"{SOURCE_MARKER_PREFIX} 1, 3]]\n"
+        "List only the numbers of the [Source N] passages in <context> whose facts your "
+        "answer actually uses (at most 3, most important first). If you are abstaining "
+        f"under rule 9, write {SOURCE_MARKER_PREFIX} none]] instead. Always write this "
+        "line, and do not mention source numbers anywhere else."
     )
     user_prompt = f"<context>\n{context}\n</context>\n\n<question>\n{question}\n</question>"
     return [
@@ -245,6 +255,18 @@ def _parse_search_queries(raw_text: str) -> SearchQueries:
         # The caller then searches with the original question only.
         logger.warning("Query rewrite returned unusable output (%d errors)", exc.error_count())
         return SearchQueries()
+
+
+def _stream_confidence(answer: str, marker: SourceMarkerFilter) -> float:
+    """Derive confidence from the source marker, which a plain-text stream has instead."""
+    if not answer:
+        return 0.0
+    if marker.sources:
+        return 0.85
+    if marker.found:  # the model marked "none": it is abstaining
+        return 0.1
+    logger.warning("Streamed answer has no source marker; showing no sources")
+    return 0.5
 
 
 class OpenRouterClient:
@@ -378,13 +400,17 @@ class OpenRouterClient:
         model: str | None = None,
         history: Sequence[ChatTurn] = (),
     ) -> Iterator[tuple[str, LLMResult | None]]:
-        """Stream Markdown answer tokens and yield final usage telemetry on completion."""
+        """Stream Markdown answer tokens and yield final usage telemetry on completion.
+
+        The trailing source marker is parsed into `used_sources` and never yielded.
+        """
         target_model = model or self._settings.chatbot_model
         messages = _build_streaming_messages(question, context, language, history=history)
 
         t0 = time.perf_counter()
         stream = self._open_stream(target_model, messages)
 
+        marker = SourceMarkerFilter()
         chunks: list[str] = []
         ttft_ms = 0.0
         prompt_tokens = 0
@@ -406,8 +432,13 @@ class OpenRouterClient:
             if isinstance(content, str) and content:
                 if ttft_ms == 0.0:
                     ttft_ms = (time.perf_counter() - t0) * 1000.0
-                chunks.append(content)
-                yield content, None
+                if visible := marker.feed(content):
+                    chunks.append(visible)
+                    yield visible, None
+
+        if rest := marker.finish():
+            chunks.append(rest)
+            yield rest, None
 
         llm_ms = (time.perf_counter() - t0) * 1000.0
         if ttft_ms == 0.0:
@@ -425,12 +456,14 @@ class OpenRouterClient:
             LLMResult(
                 answer_markdown=full_text,
                 citation_urls=[],
-                confidence=0.85 if full_text else 0.0,
+                confidence=_stream_confidence(full_text, marker),
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 llm_ms=llm_ms,
                 ttft_ms=ttft_ms,
                 estimated_cost_usd=cost_usd,
+                used_sources=marker.sources,
+                cacheable=bool(marker.sources),
             ),
         )
 

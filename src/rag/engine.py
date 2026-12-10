@@ -8,7 +8,7 @@ import time
 import uuid
 from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -43,7 +43,8 @@ _DEFAULT_ENGINE_LOCK = threading.Lock()
 _DEFAULT_ENGINE: ChatbotEngine | None = None
 _SERVICE_VERSION = "0.1.0"
 # Part of the cache key. Bump whenever prompts or retrieval change what an answer looks like.
-PIPELINE_VERSION = "bilingual-1"
+PIPELINE_VERSION = "bilingual-2"
+_MAX_CITATIONS = 3
 _FOLLOWUP_TOKEN_RE = re.compile(r"[a-zA-ZäöüßÄÖÜ0-9]+")
 _FOLLOWUP_PRONOUNS: frozenset[str] = frozenset(
     {
@@ -174,14 +175,15 @@ def _select_citations(
             item = by_url[cleaned]
             selected.append(_to_citation(item))
 
-    if not selected:
-        for item in chunks[:2]:
-            url_str = str(item.chunk.url)
-            if url_str not in seen_urls:
-                seen_urls.add(url_str)
-                selected.append(_to_citation(item))
+    return selected[:_MAX_CITATIONS]
 
-    return selected
+
+def _resolve_used_sources(result: LLMResult, chunks: list[RetrievedChunk]) -> LLMResult:
+    """Map the streamed [Source N] numbers (1-based, as in the context) to chunk URLs."""
+    if not result.used_sources:
+        return result
+    urls = [str(chunks[n - 1].chunk.url) for n in result.used_sources if 0 < n <= len(chunks)]
+    return replace(result, citation_urls=urls, cacheable=result.cacheable and bool(urls))
 
 
 def _to_citation(item: RetrievedChunk) -> Citation:
@@ -575,6 +577,7 @@ class ChatbotEngine:
             not request.bypass_cache
             and not request.history
             and llm_result.confidence >= 0.2
+            and llm_result.cacheable
             and query_vec
         ):
             self._cache.put(
@@ -742,7 +745,7 @@ class ChatbotEngine:
             language=language,
             effective_model=effective_model,
             outcome=outcome,
-            llm_result=final_result,
+            llm_result=_resolve_used_sources(final_result, outcome.chunks),
             query_vec=query_vec,
             t_start=t_start,
         )

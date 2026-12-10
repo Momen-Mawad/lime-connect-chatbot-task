@@ -127,6 +127,7 @@ class _StubOpenRouterClient:
             LLMResult(
                 answer_markdown=result.answer_markdown,
                 citation_urls=[],
+                used_sources=(1,),
                 confidence=0.85,
                 prompt_tokens=result.prompt_tokens,
                 completion_tokens=result.completion_tokens,
