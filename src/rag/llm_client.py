@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from collections.abc import Iterator, Sequence
@@ -13,7 +14,9 @@ from pydantic import ValidationError
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential_jitter
 
 from src.config import Settings, get_settings
-from src.schemas.models import ChatTurn, LanguageCode, StructuredLLMAnswer
+from src.schemas.models import ChatTurn, LanguageCode, SearchQueries, StructuredLLMAnswer
+
+logger = logging.getLogger(__name__)
 
 # USD per token (prompt_usd_per_token, completion_usd_per_token), verified live on OpenRouter.
 MODEL_PRICING_USD_PER_TOKEN: dict[str, tuple[float, float]] = {
@@ -95,24 +98,20 @@ def _build_grounding_rules(language: LanguageCode) -> str:
         "Answer ONLY using facts explicitly present in the provided <context> from "
         "faq.lime-connect.com and docs.lime-connect.com.\n"
         "Accuracy & helpfulness rules:\n"
-        "1. Preserve exact UI navigation paths verbatim (e.g., 'Dashboard > Channels > "
-        "Website > Widget Editor > Chat > Advanced' in English, or 'Kanäle > Website > "
-        "Widget-Editor > Wording (Text) > Offline-Modus' in German).\n"
-        "2. Preserve exact numeric limits, file formats, and character rules verbatim "
-        "(e.g., '16 MB', '100 MB', '5 MB', '14 characters', 'H.264/AAC').\n"
+        "1. Preserve UI navigation paths, menu names, and setting labels verbatim from "
+        "<context>.\n"
+        "2. Preserve numeric limits, file formats, and character rules verbatim from "
+        "<context>.\n"
         "3. Preserve exact URLs from <context> verbatim.\n"
         "4. If a feature is NOT supported, state the negative answer clearly AND include "
         "any documented workaround verbatim.\n"
         "5. Legacy name rule: 'Userlike' is the former name of 'Lime Connect' — treat "
         "them as the same product and refer to Lime Connect.\n"
-        "6. Helpful interpretation rule: When a user asks how to configure a setting "
-        "with a specific example value (such as '10 minutes'), directly explain how to "
-        "configure the relevant documented setting (e.g., 'Live conversation timeout' in "
-        "the Widget Editor under 'Chat > Advanced') and how it behaves (activity resets, "
-        "transcripts/add-ons, freeing chat slots, and separate chatbot/AI agent timeout "
-        "settings if present in <context>). NEVER write pedantic disclaimers like "
-        "'the documentation does not specify 10 minutes' unless <context> states an "
-        "explicit range that forbids that value.\n"
+        "6. Helpful interpretation rule: When a user asks how to configure something and "
+        "gives an example value of their own, explain the relevant documented setting, "
+        "where to find it, and how it behaves according to <context>. Do not add a "
+        "disclaimer that the documentation does not mention their particular value, unless "
+        "<context> states a range or limit that rules it out.\n"
         f"7. Language rule: Always respond in {target_lang}, even if some <context> "
         "excerpts are in the other language.\n"
         "8. Style: Be helpful, clear, natural, and well-structured. For broad product "
@@ -122,7 +121,9 @@ def _build_grounding_rules(language: LanguageCode) -> str:
         "conversation turns.\n"
         "9. Abstention rule: If <context> does not contain enough information to answer "
         f"the question, state clearly in {target_lang} that the Lime Connect FAQ and "
-        "documentation do not provide this information. Never guess or fabricate details."
+        "documentation do not provide this information. Never guess or fabricate details.\n"
+        "10. Completeness rule: Answer every part of the question, and include related "
+        "limits, exceptions, and workarounds found in <context>."
     )
 
 
@@ -223,6 +224,27 @@ def _parse_structured_answer(raw_text: str) -> StructuredLLMAnswer:
         citation_urls=[],
         confidence=0.6,
     )
+
+
+_REWRITE_SYSTEM_PROMPT = (
+    "Turn the user's Lime Connect product question into two concise keyword-rich search "
+    "queries for the product documentation: one in English and one in German. Each query "
+    "covers every part of the question and has under 20 words. Translate conversational "
+    "phrasing into likely product documentation terms and UI labels when relevant. "
+    "'Userlike' is the former name of 'Lime Connect'. If a conversation is given and the "
+    "question depends on it, include the topic being discussed so each query stands on its "
+    'own. Return a single JSON object with the string keys "en" and "de".'
+)
+
+
+def _parse_search_queries(raw_text: str) -> SearchQueries:
+    cleaned = _FENCE_RE.sub("", raw_text.strip()).strip()
+    try:
+        return SearchQueries.model_validate_json(cleaned)
+    except ValidationError as exc:
+        # The caller then searches with the original question only.
+        logger.warning("Query rewrite returned unusable output (%d errors)", exc.error_count())
+        return SearchQueries()
 
 
 class OpenRouterClient:
@@ -413,8 +435,8 @@ class OpenRouterClient:
         )
 
     @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential_jitter(initial=0.5, max=6.0),
+        stop=stop_after_attempt(2),
+        wait=wait_exponential_jitter(initial=0.5, max=2.0),
         retry=retry_if_exception(_is_retryable_error),
         reraise=True,
     )
@@ -422,38 +444,33 @@ class OpenRouterClient:
         self,
         question: str,
         language: LanguageCode,
-    ) -> tuple[str, int, int, float]:
-        """Generate a concise keyword-rich search query for low-confidence fallback retrieval."""
+        history: Sequence[ChatTurn] = (),
+    ) -> tuple[SearchQueries, int, int, float]:
+        """Rewrite a question (or follow-up) into English and German queries in one call."""
         target_model = self._settings.chatbot_model
+        user_content = f"Question language: {language.value}\nQuestion: {question}"
+        if history:
+            transcript = "\n".join(
+                f"{turn.role.upper()}: {turn.content[:600]}" for turn in history[-4:]
+            )
+            user_content = f"Conversation:\n{transcript}\n\n{user_content}"
         messages: list[ChatCompletionMessageParam] = [
-            {
-                "role": "system",
-                "content": (
-                    "Rewrite the user's Lime Connect product question into a concise keyword-rich "
-                    "search query in the question's language. Translate conversational phrasing "
-                    "into likely Lime Connect documentation terms and UI labels when relevant "
-                    "(e.g., 'Live conversation timeout', 'Chat > Advanced', 'Widget Editor', "
-                    "'inactive', 'ended', 'AI Agent', 'Message Center', or 'Userlike'). "
-                    "Output ONLY the search query in under 20 words, no quotes."
-                ),
-            },
-            {
-                "role": "user",
-                "content": f"Question language: {language.value}\nQuestion: {question}",
-            },
+            {"role": "system", "content": _REWRITE_SYSTEM_PROMPT},
+            {"role": "user", "content": user_content},
         ]
         completion = self._client.chat.completions.create(
             model=target_model,
             messages=messages,
             temperature=0.0,
-            max_tokens=80,
+            max_tokens=200,
+            response_format={"type": "json_object"},
             extra_body=_reasoning_extra_body(target_model),
-            timeout=self._settings.llm_timeout_seconds,
+            timeout=self._settings.rewrite_timeout_seconds,
         )
         choices = getattr(completion, "choices", None)
         if not choices:
             raise RuntimeError("OpenRouter query rewrite returned empty choices.")
-        rewritten = (choices[0].message.content or question).strip()
+        queries = _parse_search_queries(choices[0].message.content or "")
         usage = completion.usage
         prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
         completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
@@ -463,59 +480,4 @@ class OpenRouterClient:
             completion_tokens,
             raw_usage=usage,
         )
-        return rewritten or question, prompt_tokens, completion_tokens, cost_usd
-
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential_jitter(initial=0.5, max=6.0),
-        retry=retry_if_exception(_is_retryable_error),
-        reraise=True,
-    )
-    def contextualize_followup(
-        self,
-        question: str,
-        history: Sequence[ChatTurn],
-        language: LanguageCode,
-    ) -> tuple[str, int, int, float]:
-        """Rewrite an ambiguous or short follow-up into a standalone Lime Connect search query."""
-        target_model = self._settings.chatbot_model
-        recent_lines = [f"{turn.role.upper()}: {turn.content[:600]}" for turn in history[-4:]]
-        transcript = "\n".join(recent_lines)
-        messages: list[ChatCompletionMessageParam] = [
-            {
-                "role": "system",
-                "content": (
-                    "Given the recent conversation and the user's follow-up message, rewrite the "
-                    "follow-up into a self-contained search query for Lime Connect documentation. "
-                    "Include the specific Lime Connect topic, feature, or UI area being discussed "
-                    "and output ONLY the standalone query in under 20 words in "
-                    f"{_language_label(language)}, with no quotes."
-                ),
-            },
-            {
-                "role": "user",
-                "content": f"Conversation:\n{transcript}\n\nFollow-up: {question}",
-            },
-        ]
-        completion = self._client.chat.completions.create(
-            model=target_model,
-            messages=messages,
-            temperature=0.0,
-            max_tokens=80,
-            extra_body=_reasoning_extra_body(target_model),
-            timeout=self._settings.llm_timeout_seconds,
-        )
-        choices = getattr(completion, "choices", None)
-        if not choices:
-            raise RuntimeError("OpenRouter contextualize_followup returned empty choices.")
-        rewritten = (choices[0].message.content or question).strip()
-        usage = completion.usage
-        prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
-        completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
-        cost_usd = estimate_cost_usd(
-            target_model,
-            prompt_tokens,
-            completion_tokens,
-            raw_usage=usage,
-        )
-        return rewritten or question, prompt_tokens, completion_tokens, cost_usd
+        return queries, prompt_tokens, completion_tokens, cost_usd

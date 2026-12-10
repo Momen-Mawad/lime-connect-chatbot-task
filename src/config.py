@@ -27,11 +27,13 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     state_dir: Path | None = None
     otel_exporter_otlp_endpoint: str = ""
-    retrieval_top_k: int = 10
+    retrieval_top_k: int = 12
+    cross_language_slots: int = 4
     confidence_threshold: float = 0.028
     abstention_threshold: float = 0.008
     semantic_cache_threshold: float = 0.96
     llm_timeout_seconds: float = 25.0
+    rewrite_timeout_seconds: float = 8.0
     embedding_timeout_seconds: float = 5.0
 
     @field_validator("state_dir", mode="before")

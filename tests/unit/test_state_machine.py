@@ -25,6 +25,7 @@ from src.schemas.models import (
     LanguageCode,
     PipelinePath,
     RetrievedChunk,
+    SearchQueries,
     SourceType,
     TelemetryMetrics,
 )
@@ -139,20 +140,22 @@ class _FakeLLMClient:
         self,
         question: str,
         language: LanguageCode,
-    ) -> tuple[str, int, int, float]:
+        history: Sequence[ChatTurn] = (),
+    ) -> tuple[SearchQueries, int, int, float]:
         _ = (question, language)
         self.rewrite_calls += 1
-        return "Live conversation timeout Widget Editor Chat Advanced", 25, 10, 0.00001
-
-    def contextualize_followup(
-        self,
-        question: str,
-        history: Sequence[ChatTurn],
-        language: LanguageCode,
-    ) -> tuple[str, int, int, float]:
-        _ = (question, history, language)
-        self.contextualize_calls += 1
-        return "Lime Connect platform overview and channels", 30, 12, 0.00002
+        if history:
+            self.contextualize_calls += 1
+            followup = SearchQueries(
+                en="Lime Connect platform overview and channels",
+                de="Lime Connect Plattform Überblick und Kanäle",
+            )
+            return followup, 30, 12, 0.00002
+        queries = SearchQueries(
+            en="Live conversation timeout setting",
+            de="Live conversation timeout Widget Editor Chat Advanced",
+        )
+        return queries, 25, 10, 0.00001
 
 
 def _make_engine(
@@ -177,8 +180,8 @@ def _make_engine(
     )
 
 
-def test_fast_path_skips_query_rewrite_on_high_confidence(tmp_path: Path) -> None:
-    """High-confidence retrieval takes FAST_PATH with 1 LLM call and 0 rewrites."""
+def test_fast_path_on_high_confidence_original_query(tmp_path: Path) -> None:
+    """High-confidence retrieval takes FAST_PATH with 1 rewrite and 1 answer call."""
     chunk = _sample_retrieved_chunk(score=0.032)
     store = _FakeStore([[chunk]])
     llm = _FakeLLMClient(citation_urls=[str(chunk.chunk.url)])
@@ -187,10 +190,10 @@ def test_fast_path_skips_query_rewrite_on_high_confidence(tmp_path: Path) -> Non
         response = engine.ask(ChatRequest(question="How do I set live conversation timeout?"))
         assert response.telemetry.pipeline_path == PipelinePath.FAST_PATH
         assert response.telemetry.cache_hit is False
-        assert llm.embed_calls == 1
+        assert llm.embed_calls == 3
         assert llm.generate_calls == 1
-        assert llm.rewrite_calls == 0
-        assert len(store.calls) == 1
+        assert llm.rewrite_calls == 1
+        assert len(store.calls) == 3
         assert len(response.citations) == 1
         assert str(response.citations[0].url) == str(chunk.chunk.url)
     finally:
@@ -198,7 +201,7 @@ def test_fast_path_skips_query_rewrite_on_high_confidence(tmp_path: Path) -> Non
 
 
 def test_fallback_path_triggers_cross_lingual_rewrite_on_low_confidence(tmp_path: Path) -> None:
-    """Low initial RRF score triggers query rewrite + secondary hybrid retrieval."""
+    """A low initial RRF score is reported as FALLBACK_REWRITE."""
     low_hit = _sample_retrieved_chunk(score=0.004, parent_id="parent_low")
     high_fallback = _sample_retrieved_chunk(score=0.028, parent_id="parent_fb")
     store = _FakeStore([[low_hit], [high_fallback]])
@@ -210,8 +213,9 @@ def test_fallback_path_triggers_cross_lingual_rewrite_on_low_confidence(tmp_path
         assert response.telemetry.pipeline_path == PipelinePath.FALLBACK_REWRITE
         assert llm.rewrite_calls == 1
         assert llm.generate_calls == 1
-        assert len(store.calls) == 2
+        assert len(store.calls) == 3
         assert store.calls[0][1] == LanguageCode.DE
+        assert store.calls[2] == ("Live conversation timeout setting", LanguageCode.EN)
         assert store.calls[1] == (
             "Live conversation timeout Widget Editor Chat Advanced",
             LanguageCode.DE,
@@ -225,7 +229,7 @@ def test_fallback_path_triggers_cross_lingual_rewrite_on_low_confidence(tmp_path
 def test_cache_hit_returns_without_llm_call(tmp_path: Path) -> None:
     """Exact and semantic (>0.96 cosine) hits skip LLM calls; bypass_cache forces fresh run."""
     chunk = _sample_retrieved_chunk(score=0.032)
-    store = _FakeStore([[chunk], [chunk]])
+    store = _FakeStore([[chunk]] * 6)
     llm = _FakeLLMClient(
         vectors_by_substring={
             "configure": [0.99, 0.10, 0.0],
@@ -244,7 +248,7 @@ def test_cache_hit_returns_without_llm_call(tmp_path: Path) -> None:
         assert exact_hit.telemetry.cache_hit is True
         assert exact_hit.telemetry.cache_similarity == 1.0
         assert llm.generate_calls == 1
-        assert llm.embed_calls == 1
+        assert llm.embed_calls == 3
 
         semantic_hit = engine.ask(
             ChatRequest(question="Where can I configure live conversation timeout?")
@@ -254,7 +258,7 @@ def test_cache_hit_returns_without_llm_call(tmp_path: Path) -> None:
         assert semantic_hit.telemetry.cache_similarity is not None
         assert semantic_hit.telemetry.cache_similarity > 0.96
         assert llm.generate_calls == 1
-        assert len(store.calls) == 1
+        assert len(store.calls) == 3
 
         bypassed = engine.ask(
             ChatRequest(question="How do I set live conversation timeout?", bypass_cache=True)
@@ -262,7 +266,7 @@ def test_cache_hit_returns_without_llm_call(tmp_path: Path) -> None:
         assert bypassed.telemetry.pipeline_path == PipelinePath.FAST_PATH
         assert bypassed.telemetry.cache_hit is False
         assert llm.generate_calls == 2
-        assert len(store.calls) == 2
+        assert len(store.calls) == 6
     finally:
         engine.close()
 
@@ -369,7 +373,7 @@ def test_llm_client_raises_runtime_error_on_empty_choices_or_data() -> None:
 def test_multiturn_followup_contextualizes_and_bypasses_single_turn_cache(tmp_path: Path) -> None:
     """Short/pronoun follow-ups contextualize retrieval, pass history, and skip cache."""
     chunk = _sample_retrieved_chunk(score=0.032)
-    store = _FakeStore([[chunk], [chunk], [chunk]])
+    store = _FakeStore([[chunk]] * 7)
     llm = _FakeLLMClient(citation_urls=[str(chunk.chunk.url)])
     engine = _make_engine(tmp_path, store=store, llm=llm)
     try:

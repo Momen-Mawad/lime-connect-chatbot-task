@@ -165,6 +165,17 @@ class StructuredLLMAnswer(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0)
 
 
+class SearchQueries(BaseModel):
+    """Search queries for one question in both documentation languages."""
+
+    en: str = ""
+    de: str = ""
+
+    def for_language(self, language: LanguageCode) -> str:
+        """Return the stripped query for a language, or an empty string."""
+        return (self.de if language == LanguageCode.DE else self.en).strip()
+
+
 class RetrievedChunk(BaseModel):
     """Hybrid retrieval result carrying RRF and optional cross-encoder scores."""
 

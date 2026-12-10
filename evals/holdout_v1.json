@@ -1,0 +1,340 @@
+{
+  "version": "holdout_v1",
+  "description": "Holdout checklist cases. Topics do not overlap examples.md or dataset_v1.json. Facts verified against the indexed text in data/current. Do not copy these facts into prompts.",
+  "cases": [
+    {
+      "id": "hold_01",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "Someone keeps abusing our chat. How do I block them, can I undo that later, and is the block tied to their account or just their browser?",
+      "required_facts": [
+        "A contact can be blocked from the 'Details' section in the Message Center, or with the chat command $block.",
+        "The block can be reverted with the chat command $unblock.",
+        "Users are blocked on cookie level."
+      ],
+      "forbidden_claims": [
+        "Claims blocking is permanent and cannot be reverted."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/can-i-block-contacts"
+      ]
+    },
+    {
+      "id": "hold_02",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "Can my agents read what a customer is typing before it gets sent, and where do I switch that on?",
+      "required_facts": [
+        "Yes, the Live Preview function shows contacts' messages before they are sent.",
+        "The setting is in the widget editor under 'Chat > Data Privacy'."
+      ],
+      "forbidden_claims": [
+        "Claims the typing previews are saved permanently or stored in the transcript."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/can-i-see-a-preview-of-what-contacts-are-typing"
+      ]
+    },
+    {
+      "id": "hold_03",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "We're a registered charity. Do you give us a discount, and how do we get it?",
+      "required_facts": [
+        "A discount of up to 50% is offered to eligible non-profit organizations.",
+        "The organization must apply (fill out the application form).",
+        "The organization has to provide documentation proving its non-profit or charitable status."
+      ],
+      "forbidden_claims": [
+        "Claims every charity automatically gets exactly 50% without review."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/does-lime-connect-offer-discounts-for-non-profit-organizations"
+      ]
+    },
+    {
+      "id": "hold_04",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "I'm on a monthly Pro plan and pay by credit card. How do I cancel it, and can any of my team members do that?",
+      "required_facts": [
+        "Cancellation is done in the dashboard under 'Account > Subscription' using the 'Cancel Subscription' button.",
+        "Only the owner has access to this area, so other team members cannot cancel."
+      ],
+      "forbidden_claims": [
+        "Claims that a monthly plan has a 3-month cancellation period.",
+        "Claims any operator can cancel the subscription."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-do-i-cancel-my-subscription"
+      ]
+    },
+    {
+      "id": "hold_05",
+      "lang": "en",
+      "category": "negative",
+      "question": "Can I watch conversations between our chatbot and website visitors live while they're happening?",
+      "required_facts": [
+        "No, ongoing conversations between contacts and chatbots cannot be followed live in the Message Center.",
+        "They become visible only once the conversation has ended or has been forwarded to a human operator."
+      ],
+      "forbidden_claims": [
+        "Claims ongoing chatbot conversations can be watched live."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/can-i-see-ongoing-conversations-with-chatbots-live-in-the-message-center"
+      ]
+    },
+    {
+      "id": "hold_06",
+      "lang": "en",
+      "category": "negative",
+      "question": "We're on the Pro plan. Can we get rid of the Lime Connect mention in the footer of emails we send to customers?",
+      "required_facts": [
+        "No, on the Pro plan the Lime Connect reference in the email footer cannot be removed.",
+        "Removing it (de-branding) is only possible in the Enterprise package."
+      ],
+      "forbidden_claims": [
+        "Claims the footer reference can be removed on the Pro plan."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/can-i-switch-off-the-reference-to-lime-connect-in-my-email-channel-conversations"
+      ]
+    },
+    {
+      "id": "hold_07",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "How do I hand over account ownership to a colleague, and will I still be an owner afterwards?",
+      "required_facts": [
+        "The current Owner does this in the dashboard under 'Team > Operators' by selecting the operator.",
+        "Use the 'Make this operator the Owner' link.",
+        "The original owner is automatically downgraded because there can only be one Owner per account."
+      ],
+      "forbidden_claims": [
+        "Claims there can be multiple owners."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-can-i-transfer-owner-rights-to-another-operator"
+      ]
+    },
+    {
+      "id": "hold_08",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "Will the dashboard work in Internet Explorer? Which browsers are supported instead?",
+      "required_facts": [
+        "No, Lime Connect does not fully function in Internet Explorer.",
+        "Recent versions of Chrome, Firefox, Edge and Safari are supported."
+      ],
+      "forbidden_claims": [
+        "Claims Internet Explorer is supported."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/which-browsers-are-compatible-with-lime-connect"
+      ]
+    },
+    {
+      "id": "hold_09",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "If we flag an operator as 'Out of office', can they still log in, and what happens to the conversations already assigned to them?",
+      "required_facts": [
+        "Yes, the operator can still log in and use the Message Center.",
+        "Their existing conversations are moved to someone else when the contact sends a new message (not immediately)."
+      ],
+      "forbidden_claims": [
+        "Claims the account is locked or disabled.",
+        "Claims all assigned conversations are unassigned immediately when the status is switched on."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/what-does-the-operator-status-%22out-of-office%22-mean"
+      ]
+    },
+    {
+      "id": "hold_10",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "If I delete a chat topic, does it disappear from old transcripts, and can I still filter by it?",
+      "required_facts": [
+        "No, the deleted topic still appears in all previous transcripts that were tagged with it.",
+        "You can no longer filter for the deleted topic in the chats overview or in analytics."
+      ],
+      "forbidden_claims": [
+        "Claims the topic is removed from previous transcripts."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/if-i-delete-a-chat-topic-will-it-remove-the-topic-from-all-of-the-previous-chat-transcripts"
+      ]
+    },
+    {
+      "id": "hold_11",
+      "lang": "en",
+      "category": "multi_part",
+      "question": "Is there built-in translation for foreign-language chats? Which translation service is behind it, and can I stop certain words from being translated?",
+      "required_facts": [
+        "Yes, Lime Connect has a built-in live translation tool.",
+        "It uses DeepL.",
+        "Parts of the text can be excluded from translation by highlighting them and using the corresponding button."
+      ],
+      "forbidden_claims": [
+        "Claims certain words cannot be excluded from translation."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-does-the-live-translation-work"
+      ]
+    },
+    {
+      "id": "hold_12",
+      "lang": "en",
+      "category": "not_documented",
+      "question": "Is there an integration that posts new Lime Connect chats into Microsoft Teams?",
+      "required_facts": [
+        "Says that the Lime Connect FAQ/documentation does not provide this information (or that it could not be found there)."
+      ],
+      "forbidden_claims": [
+        "Claims a Microsoft Teams integration exists or describes how to set one up natively."
+      ],
+      "source_urls": []
+    },
+    {
+      "id": "hold_13",
+      "lang": "en",
+      "category": "not_documented",
+      "question": "Does the Message Center have a dark mode?",
+      "required_facts": [
+        "Says that the Lime Connect FAQ/documentation does not provide this information (or that it could not be found there)."
+      ],
+      "forbidden_claims": [
+        "Claims the Message Center has a dark mode.",
+        "States as a documented fact that there is no dark mode."
+      ],
+      "source_urls": []
+    },
+    {
+      "id": "hold_14",
+      "lang": "de",
+      "category": "multi_part",
+      "question": "Unsere Firma ist umgezogen. Wo ändere ich die Rechnungsanschrift, und werden die alten Rechnungen auch angepasst?",
+      "required_facts": [
+        "The billing address is changed in the dashboard under 'Account' > 'Abrechnung'.",
+        "No, existing invoices are not changed; the change only applies from the next invoice."
+      ],
+      "forbidden_claims": [
+        "Claims existing invoices are updated retroactively."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/de/alle-dokumente/wie-andere-ich-meine-rechnungsanschrift"
+      ]
+    },
+    {
+      "id": "hold_15",
+      "lang": "de",
+      "category": "negative",
+      "question": "Bei einem Mitarbeiter ist ein Live-Chat-Slot belegt, obwohl gar kein Chat läuft. Reicht es, die Cookies zu löschen?",
+      "required_facts": [
+        "No, deleting cookies does not help.",
+        "The operator should log out manually (via the profile picture, then 'Abmelden') and log in again."
+      ],
+      "forbidden_claims": [
+        "Claims deleting cookies frees the slot."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/de/alle-dokumente/was-kann-ich-tun-wenn-ein-live-chat-slot-blockiert-ist"
+      ]
+    },
+    {
+      "id": "hold_16",
+      "lang": "de",
+      "category": "multi_part",
+      "question": "Wie oft wird meine Wissensdatenbank automatisch synchronisiert, und kann ich das auch sofort anstoßen?",
+      "required_facts": [
+        "Automatic synchronization happens once every 7 days.",
+        "It can be triggered manually, e.g. with 'Alles synchronisieren' in the knowledge base overview or 'Aktualisieren' on a source or page."
+      ],
+      "forbidden_claims": [
+        "Claims a manual synchronization is not possible."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/de/alle-dokumente/wann-wird-meine-wissensdatenbank-synchronisiert"
+      ]
+    },
+    {
+      "id": "hold_17",
+      "lang": "de",
+      "category": "multi_part",
+      "question": "Wie gebe ich einen laufenden Chat an einen Kollegen ab, und woran sehe ich, ob er gerade online ist?",
+      "required_facts": [
+        "During the active chat session, click the profile picture at the top of the chat and select the operator to forward to.",
+        "The colour of the dot shows availability: green means online (orange away, black offline)."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://faq.lime-connect.com/de/alle-dokumente/kann-ich-einen-chat-an-einen-anderen-operator-weiterleiten"
+      ]
+    },
+    {
+      "id": "hold_18",
+      "lang": "de",
+      "category": "multi_part",
+      "question": "In unseren Zendesk-Tickets aus Lime Connect steht die falsche Zeitzone. Welche Zeitzone wird dort verwendet und wo prüfe ich sie?",
+      "required_facts": [
+        "Ticket systems such as Zendesk show the company/organization time zone (not the individual operator's).",
+        "It can be checked under 'Account > Organisation' by clicking on the organization."
+      ],
+      "forbidden_claims": [
+        "Claims that changing the operator's profile time zone changes the time zone in Zendesk tickets."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/de/alle-dokumente/wieso-wird-die-zeitzone-in-meinen-nachrichten-nicht-korrekt-angezeigt"
+      ]
+    },
+    {
+      "id": "hold_19",
+      "lang": "de",
+      "category": "multi_part",
+      "question": "Das Chat-Widget verdeckt auf unserer Seite ein anderes Element. Kann ich es dahinter legen, und wo stelle ich das ein?",
+      "required_facts": [
+        "The widget's z-index can be adjusted; a lower z-index than the other element puts the widget behind it.",
+        "The z-index is set in the Widget Editor of the respective widget on the tab 'Darstellung'."
+      ],
+      "forbidden_claims": [
+        "Claims the stacking order of the widget cannot be changed."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/de/alle-dokumente/was-bedeutet-der-widget-z-index"
+      ]
+    },
+    {
+      "id": "hold_20",
+      "lang": "de",
+      "category": "multi_part",
+      "question": "Wer darf unseren Lime-Connect-Account löschen, wo geht das, und können wir die Daten danach wiederherstellen?",
+      "required_facts": [
+        "Only the account owner can delete the account.",
+        "It is done in the dashboard under 'Account' > 'Konto löschen'.",
+        "No, the deletion is irreversible and the data cannot be restored."
+      ],
+      "forbidden_claims": [
+        "Claims deleted data can be restored."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/de/alle-dokumente/wie-kann-ich-meinen-lime-connect-account-inklusive-aller-personlichen-daten-loschen"
+      ]
+    },
+    {
+      "id": "hold_21",
+      "lang": "de",
+      "category": "not_documented",
+      "question": "Ist Lime Connect nach SOC 2 zertifiziert?",
+      "required_facts": [
+        "Says that the Lime Connect FAQ/documentation does not provide this information (or that it could not be found there)."
+      ],
+      "forbidden_claims": [
+        "Claims Lime Connect is SOC 2 certified.",
+        "States as a documented fact that Lime Connect is not SOC 2 certified."
+      ],
+      "source_urls": []
+    }
+  ]
+}

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
@@ -20,9 +20,11 @@ from src.retrieval.store import HybridIndexStore
 from src.schemas.models import (
     ChatRequest,
     ChatResponse,
+    ChatTurn,
     DocumentChunk,
     HealthResponse,
     LanguageCode,
+    SearchQueries,
     SourceType,
 )
 
@@ -102,9 +104,11 @@ class _StubOpenRouterClient:
         self,
         question: str,
         language: LanguageCode,
-    ) -> tuple[str, int, int, float]:
-        _ = language
-        return f"Lime Connect {question}", 15, 8, 0.00001
+        history: Sequence[ChatTurn] = (),
+    ) -> tuple[SearchQueries, int, int, float]:
+        _ = (language, history)
+        query = f"Lime Connect {question}"
+        return SearchQueries(en=query, de=query), 15, 8, 0.00001
 
     def stream_answer(
         self,

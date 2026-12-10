@@ -6,10 +6,11 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal, cast
+from typing import Literal
 
 from openai import OpenAIError
 
@@ -41,6 +42,8 @@ logger = logging.getLogger(__name__)
 _DEFAULT_ENGINE_LOCK = threading.Lock()
 _DEFAULT_ENGINE: ChatbotEngine | None = None
 _SERVICE_VERSION = "0.1.0"
+# Part of the cache key. Bump whenever prompts or retrieval change what an answer looks like.
+PIPELINE_VERSION = "bilingual-1"
 _FOLLOWUP_TOKEN_RE = re.compile(r"[a-zA-ZäöüßÄÖÜ0-9]+")
 _FOLLOWUP_PRONOUNS: frozenset[str] = frozenset(
     {
@@ -125,30 +128,24 @@ def _format_context(chunks: list[RetrievedChunk]) -> str:
     return "\n\n---\n\n".join(sections)
 
 
-def _merge_retrieved_chunks(
-    primary: list[RetrievedChunk],
-    secondary: list[RetrievedChunk],
-    top_k: int,
+def _merge_bilingual_results(
+    result_lists: Sequence[Sequence[RetrievedChunk]],
+    language: LanguageCode,
     *,
-    secondary_boost: float = 1.25,
+    top_k: int,
+    cross_language_slots: int,
 ) -> list[RetrievedChunk]:
-    """Merge primary and fallback-rewrite hits by best parent score without noisy crowding."""
-    best_by_parent: dict[str, tuple[float, RetrievedChunk]] = {}
-    for item in primary:
-        pid = item.chunk.parent_id
-        prev = best_by_parent.get(pid)
-        if prev is None or item.score > prev[0]:
-            best_by_parent[pid] = (item.score, item)
+    """Round-robin the ranked lists, dedupe by parent, and reserve other-language slots."""
+    ordered: dict[str, RetrievedChunk] = {}
+    for rank in range(max((len(hits) for hits in result_lists), default=0)):
+        for hits in result_lists:
+            if rank < len(hits):
+                ordered.setdefault(hits[rank].chunk.parent_id, hits[rank])
 
-    for item in secondary:
-        pid = item.chunk.parent_id
-        effective = item.score * secondary_boost
-        prev = best_by_parent.get(pid)
-        if prev is None or effective > prev[0]:
-            best_by_parent[pid] = (effective, item)
-
-    ranked = sorted(best_by_parent.values(), key=lambda pair: pair[0], reverse=True)
-    return [item for _, item in ranked[:top_k]]
+    same = [item for item in ordered.values() if item.chunk.language == language]
+    other = [item for item in ordered.values() if item.chunk.language != language]
+    other_count = min(len(other), max(cross_language_slots, top_k - len(same)))
+    return same[: top_k - other_count] + other[:other_count]
 
 
 def _select_citations(
@@ -308,6 +305,11 @@ class ChatbotEngine:
         self._cache = cache or QueryCache(state_dir / "cache.db")
         self._telemetry = telemetry or TelemetryLogger(state_dir / "telemetry.db")
         self._tracer = get_tracer(self._settings)
+        self._index_release = resolve_index_dir(self._settings.data_dir).resolve().name
+
+    def _cache_model_key(self, model: str) -> str:
+        """Scope cached answers to the model, pipeline version, and index release."""
+        return f"{model}|{PIPELINE_VERSION}|{self._index_release}"
 
     def _get_llm(self) -> OpenRouterClient:
         if self._llm is None:
@@ -356,96 +358,91 @@ class ChatbotEngine:
         )
         return language, chunks, retrieval_ms, rerank_ms
 
-    def _retrieve_with_fallback(
+    def _retrieve_bilingual(
         self,
         *,
         question: str,
-        normalized_question: str,
-        query_vec: list[float],
+        history: Sequence[ChatTurn],
+        original_vec: list[float],
         language: LanguageCode,
         use_reranker: bool,
     ) -> _RetrievalOutcome:
+        """Search with English and German rewrites, plus the original standalone question.
+
+        `history` is non-empty only for follow-ups, whose raw text is not searchable on
+        its own; it is then used only if the rewrite yields nothing.
+        """
+        llm = self._get_llm()
+        other = LanguageCode.EN if language == LanguageCode.DE else LanguageCode.DE
+        searches: list[tuple[str, list[float], LanguageCode]] = []
+        prompt_tokens, completion_tokens, cost_usd = 0, 0, 0.0
+
+        with self._tracer.start_as_current_span("query_rewrite"):
+            try:
+                queries, prompt_tokens, completion_tokens, cost_usd = llm.rewrite_query(
+                    question, language, history
+                )
+                targets = [
+                    (normalize_aliases(text), target)
+                    for target in (language, other)
+                    if (text := queries.for_language(target))
+                ]
+                if targets:
+                    with ThreadPoolExecutor(max_workers=len(targets)) as pool:
+                        vectors = list(pool.map(llm.embed, [text for text, _ in targets]))
+                    searches = [
+                        (text, vector, target)
+                        for (text, target), vector in zip(targets, vectors, strict=True)
+                    ]
+            except (OpenAIError, RuntimeError):
+                logger.warning(
+                    "Query rewrite failed; falling back to the original query", exc_info=True
+                )
+
+        if not history or not searches:
+            normalized = normalize_aliases(question)
+            vector = original_vec or llm.embed(normalized)
+            searches.insert(0, (normalized, vector, language))
+
+        result_lists: list[list[RetrievedChunk]] = []
+        retrieval_ms, rerank_ms = 0.0, 0.0
         with self._tracer.start_as_current_span("retrieve"):
-            primary_chunks, retrieval_ms, rerank_ms = self._store.search(
-                query=normalized_question,
-                query_vector=query_vec,
-                language=language,
-                top_k=self._settings.retrieval_top_k,
-                use_reranker=use_reranker,
-            )
+            for text, vector, target in searches:
+                hits, search_ms, search_rerank_ms = self._store.search(
+                    query=text,
+                    query_vector=vector,
+                    language=target,
+                    top_k=self._settings.retrieval_top_k,
+                    use_reranker=use_reranker,
+                )
+                result_lists.append(hits)
+                retrieval_ms += search_ms
+                rerank_ms += search_rerank_ms
 
-        best_score = max((c.score for c in primary_chunks), default=0.0)
-        if primary_chunks and best_score >= self._settings.confidence_threshold:
-            return _RetrievalOutcome(
-                path=PipelinePath.FAST_PATH,
-                chunks=primary_chunks,
-                retrieval_ms=retrieval_ms,
-                rerank_ms=rerank_ms,
-                extra_prompt_tokens=0,
-                extra_completion_tokens=0,
-                extra_cost_usd=0.0,
-            )
-
-        with self._tracer.start_as_current_span("fallback_rewrite"):
-            llm = self._get_llm()
-            rewritten, rw_ptok, rw_ctok, rw_cost = llm.rewrite_query(question, language)
-            rw_normalized = normalize_aliases(rewritten)
-            rw_vec = llm.embed(rw_normalized)
-            fallback_chunks, fb_ret_ms, fb_rerank_ms = self._store.search(
-                query=rw_normalized,
-                query_vector=rw_vec,
-                language=language,
-                top_k=self._settings.retrieval_top_k,
-                use_reranker=use_reranker,
-            )
-
-        merged = _merge_retrieved_chunks(
-            primary_chunks,
-            fallback_chunks,
-            self._settings.retrieval_top_k,
+        chunks = _merge_bilingual_results(
+            result_lists,
+            language,
+            top_k=self._settings.retrieval_top_k,
+            cross_language_slots=self._settings.cross_language_slots,
         )
-        merged_best = max((c.score for c in merged), default=0.0)
-        total_retrieval_ms = retrieval_ms + fb_ret_ms
-        total_rerank_ms = rerank_ms + fb_rerank_ms
-
-        if not merged or merged_best < self._settings.abstention_threshold:
-            return _RetrievalOutcome(
-                path=PipelinePath.ABSTAIN,
-                chunks=merged,
-                retrieval_ms=total_retrieval_ms,
-                rerank_ms=total_rerank_ms,
-                extra_prompt_tokens=rw_ptok,
-                extra_completion_tokens=rw_ctok,
-                extra_cost_usd=rw_cost,
-            )
+        first_best = max((c.score for c in result_lists[0]), default=0.0)
+        best = max((c.score for c in chunks), default=0.0)
+        if not chunks or best < self._settings.abstention_threshold:
+            path = PipelinePath.ABSTAIN
+        elif first_best >= self._settings.confidence_threshold:
+            path = PipelinePath.FAST_PATH
+        else:
+            path = PipelinePath.FALLBACK_REWRITE
 
         return _RetrievalOutcome(
-            path=PipelinePath.FALLBACK_REWRITE,
-            chunks=merged,
-            retrieval_ms=total_retrieval_ms,
-            rerank_ms=total_rerank_ms,
-            extra_prompt_tokens=rw_ptok,
-            extra_completion_tokens=rw_ctok,
-            extra_cost_usd=rw_cost,
+            path=path,
+            chunks=chunks,
+            retrieval_ms=retrieval_ms,
+            rerank_ms=rerank_ms,
+            extra_prompt_tokens=prompt_tokens,
+            extra_completion_tokens=completion_tokens,
+            extra_cost_usd=cost_usd,
         )
-
-    def _contextualize_query(
-        self,
-        question: str,
-        history: Sequence[ChatTurn],
-        language: LanguageCode,
-    ) -> tuple[str, int, int, float]:
-        if not _needs_followup_contextualization(question, history):
-            return question, 0, 0, 0.0
-        llm = self._get_llm()
-        ctx_obj = getattr(llm, "contextualize_followup", None)
-        if callable(ctx_obj):
-            ctx_fn = cast(
-                Callable[[str, Sequence[ChatTurn], LanguageCode], tuple[str, int, int, float]],
-                ctx_obj,
-            )
-            return ctx_fn(question, history, language)
-        return llm.rewrite_query(question, language)
 
     def _prepare_rag_context(
         self,
@@ -458,8 +455,9 @@ class ChatbotEngine:
         t_start: float,
     ) -> tuple[ChatResponse | None, _RetrievalOutcome | None, list[float]]:
         has_history = bool(request.history)
+        cache_key = self._cache_model_key(effective_model)
         if not request.bypass_cache and not has_history:
-            exact_hit = self._cache.get_exact(request.question, language, effective_model)
+            exact_hit = self._cache.get_exact(request.question, language, cache_key)
             if exact_hit is not None:
                 total_ms = (time.perf_counter() - t_start) * 1000.0
                 return (
@@ -475,19 +473,16 @@ class ChatbotEngine:
                     [],
                 )
 
-        retrieval_query, ctx_ptok, ctx_ctok, ctx_cost = self._contextualize_query(
-            request.question,
-            request.history,
-            language,
-        )
-        normalized = normalize_aliases(retrieval_query)
-        query_vec = self._get_llm().embed(normalized)
+        is_followup = _needs_followup_contextualization(request.question, request.history)
+        query_vec: list[float] = []
+        if not is_followup:
+            query_vec = self._get_llm().embed(normalize_aliases(request.question))
 
         if not request.bypass_cache and not has_history:
             sem_hit = self._cache.get_semantic(
                 query_vec,
                 language,
-                effective_model,
+                cache_key,
                 self._settings.semantic_cache_threshold,
             )
             if sem_hit is not None:
@@ -506,25 +501,12 @@ class ChatbotEngine:
                     query_vec,
                 )
 
-        raw_outcome = self._retrieve_with_fallback(
-            question=retrieval_query,
-            normalized_question=normalized,
-            query_vec=query_vec,
+        outcome = self._retrieve_bilingual(
+            question=request.question,
+            history=request.history[-4:] if is_followup else [],
+            original_vec=query_vec,
             language=language,
             use_reranker=use_reranker,
-        )
-        outcome = (
-            _RetrievalOutcome(
-                path=raw_outcome.path,
-                chunks=raw_outcome.chunks,
-                retrieval_ms=raw_outcome.retrieval_ms,
-                rerank_ms=raw_outcome.rerank_ms,
-                extra_prompt_tokens=raw_outcome.extra_prompt_tokens + ctx_ptok,
-                extra_completion_tokens=raw_outcome.extra_completion_tokens + ctx_ctok,
-                extra_cost_usd=raw_outcome.extra_cost_usd + ctx_cost,
-            )
-            if ctx_ptok or ctx_ctok or ctx_cost
-            else raw_outcome
         )
         if outcome.path == PipelinePath.ABSTAIN:
             total_ms = (time.perf_counter() - t_start) * 1000.0
@@ -595,7 +577,13 @@ class ChatbotEngine:
             and llm_result.confidence >= 0.2
             and query_vec
         ):
-            self._cache.put(request.question, language, effective_model, query_vec, response)
+            self._cache.put(
+                request.question,
+                language,
+                self._cache_model_key(effective_model),
+                query_vec,
+                response,
+            )
         return response
 
     def ask(

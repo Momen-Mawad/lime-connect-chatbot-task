@@ -23,7 +23,7 @@ flowchart TD
 
 ### Deep Module & Boundary Enforcement
 
-- **`ChatbotEngine.ask(request: ChatRequest) -> ChatResponse`** (and `ask_stream(...)`) in [`src/rag/engine.py`](src/rag/engine.py) hides pre-routing, SQLite exact/semantic caching, bilingual normalization, hybrid FTS5 + Qdrant retrieval, RRF fusion, confidence-gated fallback rewrites, OpenRouter retries, and telemetry logging behind a strict Pydantic v2 boundary ([`src/schemas/models.py`](src/schemas/models.py)).
+- **`ChatbotEngine.ask(request: ChatRequest) -> ChatResponse`** (and `ask_stream(...)`) in [`src/rag/engine.py`](src/rag/engine.py) hides pre-routing, SQLite exact/semantic caching, bilingual normalization, hybrid FTS5 + Qdrant retrieval, RRF fusion, English + German query rewriting, OpenRouter retries, and telemetry logging behind a strict Pydantic v2 boundary ([`src/schemas/models.py`](src/schemas/models.py)).
 - **`import-linter` contracts** in [`pyproject.toml`](pyproject.toml) mechanically enforce separation of concerns:
   1. `src.rag`, `src.retrieval`, `src.ingest`, and `src.schemas` **cannot** import `src.api`.
   2. `src.schemas` **cannot** import any higher application layer.

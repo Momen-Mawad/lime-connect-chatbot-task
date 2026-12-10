@@ -1,0 +1,180 @@
+{
+  "version": "examples_checklist_v1",
+  "description": "The 10 examples.md cases in checklist format.",
+  "cases": [
+    {
+      "id": "ex_01",
+      "lang": "en",
+      "category": "examples_official",
+      "question": "Where in Lime Connect can I set a chat to close automatically if there is no response within 10 minutes?",
+      "required_facts": [
+        "The relevant setting is the 'Live conversation timeout'.",
+        "It is in the Widget Editor under 'Chat > Advanced'.",
+        "It ends a conversation after the set time without messages or other activity.",
+        "Chatbot / AI agent conversations have their own timeout, set in the chatbot's or AI agent's settings."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/why-is-there-a-delay-when-sending-a-transcript",
+        "https://docs.lime-connect.com/setup/widget-setup/widget-editor",
+        "https://docs.lime-connect.com/features/message-center"
+      ],
+      "reference_answer": "Use the 'Live conversation timeout' in the Widget Editor (Dashboard > Channels > Website > the widget's name) under Chat > Advanced. It sets the time without messages or other activity after which a conversation is considered inactive and ended. Each new chat action restarts the timer, and when it runs out the transcript is sent, add-ons are triggered and the operator's chat slot is freed. Conversations with a chatbot have their own bot conversation timeout, set in the chatbot's (or AI agent's) settings together with an action at timeout."
+    },
+    {
+      "id": "ex_02",
+      "lang": "de",
+      "category": "examples_official",
+      "question": "Ich möchte die Texte ändern, die unsere Kunden im Chat angezeigt bekommen, wenn wir nicht da sind. Wo kann ich das machen?",
+      "required_facts": [
+        "The texts are changed in the Widget Editor (Dashboard > Kanäle > Website > the widget).",
+        "In the 'Wording (Text)' section.",
+        "Select 'Offline-Modus' in the dropdown."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://docs.lime-connect.com/de/setup/widget-einrichtung/widget-editor"
+      ],
+      "reference_answer": "Das machen Sie im Widget-Editor, den Sie im Dashboard über Kanäle > Website und einen Klick auf den Namen des Widgets erreichen. Im Bereich Text (Wording) wählen Sie im Dropdown 'Offline-Modus'. Dort stehen die Texte, die angezeigt werden, wenn keiner Ihrer Operatoren verfügbar ist, und eine Vorschau zeigt die Änderungen direkt an."
+    },
+    {
+      "id": "ex_03",
+      "lang": "en",
+      "category": "examples_official",
+      "question": "How can I test my website widget without putting it on my homepage?",
+      "required_facts": [
+        "The widget can be tested on Lime Connect's server at https://app.lime-connect.com/um/test/XXXXXX with XXXXXX replaced by the widget ID.",
+        "Explains where to find the widget ID (in the URL of the widget editor of that widget)."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-can-i-test-my-website-widget-without-implementing-it-into-my-homepage"
+      ],
+      "reference_answer": "Every website widget can be tested on Lime Connect's own server at https://app.lime-connect.com/um/test/XXXXXX, with XXXXXX replaced by the widget's ID. To find the widget ID, open the widget editor (gear icon > Channels > Website > click the widget's name). The ID is in the URL, e.g. https://app.lime-connect.com/#/settings/channel/web/website/edit/XXXXXX/general."
+    },
+    {
+      "id": "ex_04",
+      "lang": "en",
+      "category": "examples_official",
+      "question": "What does the \"NEW\" status mean in the conversations in Lime Connect's Message Center?",
+      "required_facts": [
+        "NEW marks a new conversation that a contact started while all operators were unavailable.",
+        "The status is set by the system; operators cannot set it manually."
+      ],
+      "forbidden_claims": [
+        "Claims operators can set the NEW status manually."
+      ],
+      "source_urls": [
+        "https://docs.lime-connect.com/features/message-center"
+      ],
+      "reference_answer": "NEW marks a new offline conversation that a contact started while all operators were unavailable. It has no operator messages yet and can be assigned or unassigned. The system sets it, operators cannot set it manually, it triggers the unread counter, and it stays until there is interaction (reassigning keeps it). Status changes through contact or operator activity, or after the conversation timeout set in the Widget Editor under Chat > Advanced."
+    },
+    {
+      "id": "ex_05",
+      "lang": "de",
+      "category": "examples_official",
+      "question": "Gibt es Video-Tutorials zu Lime Connect?",
+      "required_facts": [
+        "Yes, there are video tutorials.",
+        "Points to docs.lime-connect.com/de/video-tutorials.",
+        "Mentions the short 'Schnelles Wissen' videos."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://docs.lime-connect.com/de/video-tutorials",
+        "https://faq.lime-connect.com/de/alle-dokumente/gibt-es-video-tutorials",
+        "https://docs.lime-connect.com/de/schnelles-wissen-videos"
+      ],
+      "reference_answer": "Ja. Unter docs.lime-connect.com/de/video-tutorials gibt es Video-Tutorials zu den Themen Mobile App, AI Automation Hub, WhatsApp Campaigns und Screenflows. Unter 'Schnelles Wissen' (docs.lime-connect.com/de/schnelles-wissen-videos) gibt es außerdem kurze Videos zu einzelnen Features, z. B. zu Chat-Routing-Varianten, Workflows, AI Agents/Copilot, Analytics-Dashboards und WhatsApp Flows."
+    },
+    {
+      "id": "ex_06",
+      "lang": "de",
+      "category": "examples_official",
+      "question": "Wie groß dürfen Video- und PDF-Anhänge in einem WhatsApp-Newsletter (WhatsApp-Vorlage) maximal sein? Und gilt für Bilder wirklich ein Limit von 5 MB?",
+      "required_facts": [
+        "Videos may be at most 16 MB.",
+        "Documents such as PDFs may be at most 100 MB.",
+        "Yes, images are limited to 5 MB."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://docs.lime-connect.com/de/features/whatsapp-campaigns/whatsapp-vorlage-erstellen",
+        "https://docs.lime-connect.com/features/whatsapp-campaigns/whatsapp-template-creation"
+      ],
+      "reference_answer": "In einer WhatsApp-Vorlage dürfen Videos (MP4 mit H.264/AAC oder 3GP) maximal 16 MB groß sein und Dokumente wie PDFs maximal 100 MB. Ja, für Bilder liegt die maximale Dateigröße bei 5 MB."
+    },
+    {
+      "id": "ex_07",
+      "lang": "en",
+      "category": "examples_official",
+      "question": "How big can files be that my customers send me in the chat? Is there a limit on how long voice messages can be?",
+      "required_facts": [
+        "Customers can send files up to 100 MB.",
+        "Voice messages have no length limit (only the 100 MB upload limit applies)."
+      ],
+      "forbidden_claims": [
+        "Claims voice messages have a maximum duration."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/are-there-limitations-for-file-upload-and-voice-messages",
+        "https://docs.lime-connect.com/setup/widget-setup/widget-editor"
+      ],
+      "reference_answer": "Files up to 100 MB in all common formats. Voice messages have no length limit, only the 100 MB upload limit. Both file and voice message sending can be switched off in the Widget Editor under Chat > Behavior."
+    },
+    {
+      "id": "ex_08",
+      "lang": "en",
+      "category": "examples_official",
+      "question": "what are the password rules for my team?",
+      "required_facts": [
+        "Passwords need at least 14 characters.",
+        "At least 2 capital letters.",
+        "At least 2 non-letters (numbers or special characters)."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/do-you-have-any-password-requirements-implemented",
+        "https://docs.lime-connect.com/setup/team/team-setup"
+      ],
+      "reference_answer": "At least 14 characters, including at least two capital letters and at least two numbers or special characters. Login verification via a validation link is also available under Account > Organization."
+    },
+    {
+      "id": "ex_09",
+      "lang": "en",
+      "category": "examples_official",
+      "question": "Can I cc a colleague when I answer a customer in the email channel?",
+      "required_facts": [
+        "No, CC (or BCC) on replies is not possible in the email channel.",
+        "Workaround: 'Send transcript to a team member' in the 3-dot menu of the Message Center."
+      ],
+      "forbidden_claims": [
+        "Claims CC is possible when replying in the email channel."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/email-channel-limitation",
+        "https://docs.lime-connect.com/features/channels/email"
+      ],
+      "reference_answer": "No, CC/BCC on replies isn't possible in the email channel. Workaround: use 'Send transcript to a team member' in the 3-dot menu of the Message Center."
+    },
+    {
+      "id": "ex_10",
+      "lang": "en",
+      "category": "examples_official",
+      "question": "I sent a WhatsApp message to the wrong customer, can I delete it?",
+      "required_facts": [
+        "No, a sent WhatsApp message cannot be deleted by the operator.",
+        "Operators can delete sent messages only in WebChat, Telegram and Custom Channels."
+      ],
+      "forbidden_claims": [
+        "Claims WhatsApp messages can be deleted."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/which-channels-support-message-deletion-for-operators",
+        "https://faq.lime-connect.com/all-documents/how-can-operators-delete-messages",
+        "https://docs.lime-connect.com/features/message-center"
+      ],
+      "reference_answer": "No. Operators can only delete sent messages in WebChat, Telegram and Custom Channels, not WhatsApp. Where deletion works, the contact sees 'Deleted message' while the operator can still read it."
+    }
+  ]
+}
