@@ -162,6 +162,17 @@ _UPSTREAM_ERROR_RESPONSES: dict[LanguageCode, str] = {
     ),
 }
 
+_PART_ERROR_RESPONSES: dict[LanguageCode, str] = {
+    LanguageCode.EN: (
+        "I couldn't answer this part because the AI service did not respond. "
+        "Please ask it again in a moment."
+    ),
+    LanguageCode.DE: (
+        "Diesen Teil konnte ich nicht beantworten, da der KI-Dienst nicht geantwortet hat. "
+        "Bitte stellen Sie die Frage in einem Moment erneut."
+    ),
+}
+
 
 def _normalize_greeting(text: str) -> str:
     cleaned = _PUNCT_STRIP_RE.sub(" ", text.lower())
@@ -217,3 +228,8 @@ def get_abstention_message(language: LanguageCode) -> str:
 def get_upstream_error_message(language: LanguageCode) -> str:
     """Return the localized graceful fallback response on upstream LLM outage."""
     return _UPSTREAM_ERROR_RESPONSES[language]
+
+
+def get_part_error_message(language: LanguageCode) -> str:
+    """Return the localized note for one part of a message that could not be answered."""
+    return _PART_ERROR_RESPONSES[language]

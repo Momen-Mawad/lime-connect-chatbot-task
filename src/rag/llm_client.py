@@ -134,27 +134,8 @@ def _build_grounding_rules(language: LanguageCode) -> str:
     )
 
 
-_MULTI_PART_RULE = (
-    "12. Several questions: the message asks several independent things, listed in <parts>. "
-    "Answer each part in its own short section, in the listed order, as completely as if it "
-    "were the only question. Apply rules 4 and 9 to each part separately: when <context> "
-    "does not cover a part, say so for that part only, add the closest documented "
-    "alternative if <context> has one, and still answer all other parts. The answer counts "
-    "as abstaining only when no part can be answered."
-)
-
-
-def _system_rules(language: LanguageCode, sub_questions: Sequence[str]) -> str:
-    rules = _build_grounding_rules(language)
-    return f"{rules}\n{_MULTI_PART_RULE}" if sub_questions else rules
-
-
-def _user_prompt(question: str, context: str, sub_questions: Sequence[str]) -> str:
-    prompt = f"<context>\n{context}\n</context>\n\n<question>\n{question}\n</question>"
-    if not sub_questions:
-        return prompt
-    listed = "\n".join(f"{i}. {part}" for i, part in enumerate(sub_questions, start=1))
-    return f"{prompt}\n\n<parts>\n{listed}\n</parts>"
+def _user_prompt(question: str, context: str) -> str:
+    return f"<context>\n{context}\n</context>\n\n<question>\n{question}\n</question>"
 
 
 def _history_messages(history: Sequence[ChatTurn]) -> list[ChatCompletionMessageParam]:
@@ -172,10 +153,9 @@ def _build_structured_messages(
     context: str,
     language: LanguageCode,
     history: Sequence[ChatTurn] = (),
-    sub_questions: Sequence[str] = (),
 ) -> list[ChatCompletionMessageParam]:
     system_prompt = (
-        f"{_system_rules(language, sub_questions)}\n\n"
+        f"{_build_grounding_rules(language)}\n\n"
         "Output format: Return a single valid JSON object with keys:\n"
         '- "answer_markdown": string (clear, well-formatted Markdown answer)\n'
         '- "citation_urls": array of 1 to 3 exact source URLs from <context> used to answer '
@@ -187,7 +167,7 @@ def _build_structured_messages(
     return [
         {"role": "system", "content": system_prompt},
         *_history_messages(history),
-        {"role": "user", "content": _user_prompt(question, context, sub_questions)},
+        {"role": "user", "content": _user_prompt(question, context)},
     ]
 
 
@@ -196,10 +176,9 @@ def _build_streaming_messages(
     context: str,
     language: LanguageCode,
     history: Sequence[ChatTurn] = (),
-    sub_questions: Sequence[str] = (),
 ) -> list[ChatCompletionMessageParam]:
     system_prompt = (
-        f"{_system_rules(language, sub_questions)}\n\n"
+        f"{_build_grounding_rules(language)}\n\n"
         "Output format: Respond directly with clean, helpful Markdown (do NOT wrap in JSON).\n"
         "After the answer, add one final line in exactly this form: "
         f"{SOURCE_MARKER_PREFIX} 1, 3]]\n"
@@ -211,7 +190,7 @@ def _build_streaming_messages(
     return [
         {"role": "system", "content": system_prompt},
         *_history_messages(history),
-        {"role": "user", "content": _user_prompt(question, context, sub_questions)},
+        {"role": "user", "content": _user_prompt(question, context)},
     ]
 
 
@@ -272,9 +251,14 @@ _REWRITE_SYSTEM_PROMPT = (
     'own. Return a single JSON object with the string keys "en" and "de".\n'
     "Exception: if the message asks about two or more different topics that would be "
     "documented on different pages, return "
-    '{"parts": [{"question": "...", "en": "...", "de": "..."}]} instead, with one entry per '
-    'topic in the order asked, where "question" restates everything asked about that topic '
-    "in the user's language. Several questions about the same feature are one topic."
+    '{"parts": [{"heading": "...", "question": "...", "en": "...", "de": "..."}]} instead, '
+    "with one entry per topic in the order asked and at most 5 entries. "
+    '"question" restates everything asked about that topic as a complete question that '
+    'is understandable without the rest of the message: replace words such as "it", "that" '
+    'or "there" with what they refer to, and repeat any condition the user stated that '
+    'applies to it. "heading" names the topic in 2 to 5 words. Write "question" and '
+    '"heading" in the question language. Several questions about the same feature are one '
+    "topic, such as whether it exists, where to set it up and what its limits are."
 )
 
 
@@ -357,13 +341,10 @@ class OpenRouterClient:
         language: LanguageCode,
         model: str | None = None,
         history: Sequence[ChatTurn] = (),
-        sub_questions: Sequence[str] = (),
     ) -> LLMResult:
         """Generate a grounded structured JSON answer from retrieved context."""
         target_model = model or self._settings.chatbot_model
-        messages = _build_structured_messages(
-            question, context, language, history=history, sub_questions=sub_questions
-        )
+        messages = _build_structured_messages(question, context, language, history=history)
 
         t0 = time.perf_counter()
         completion = self._client.chat.completions.create(
@@ -433,16 +414,13 @@ class OpenRouterClient:
         language: LanguageCode,
         model: str | None = None,
         history: Sequence[ChatTurn] = (),
-        sub_questions: Sequence[str] = (),
     ) -> Iterator[tuple[str, LLMResult | None]]:
         """Stream Markdown answer tokens and yield final usage telemetry on completion.
 
         The trailing source marker is parsed into `used_sources` and never yielded.
         """
         target_model = model or self._settings.chatbot_model
-        messages = _build_streaming_messages(
-            question, context, language, history=history, sub_questions=sub_questions
-        )
+        messages = _build_streaming_messages(question, context, language, history=history)
 
         t0 = time.perf_counter()
         stream = self._open_stream(target_model, messages)
@@ -532,8 +510,8 @@ class OpenRouterClient:
             model=target_model,
             messages=messages,
             temperature=0.0,
-            # Room for one query pair per sub-question; single questions stay short.
-            max_tokens=700,
+            # Room for one entry per sub-question; single questions stay short.
+            max_tokens=900,
             response_format={"type": "json_object"},
             extra_body=_reasoning_extra_body(target_model),
             timeout=self._settings.rewrite_timeout_seconds,

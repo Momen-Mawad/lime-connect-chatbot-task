@@ -57,27 +57,48 @@ fully passed cases did not change.
 The 31-case checklist (`holdout_v1` + `examples_checklist_v1`) scored 27/31 and, on the one
 rerun, 28/31.
 
+### Multi-intent, answered part by part (pipeline `multi-intent-2`)
+
+Each part of a multi-question message now gets its own retrieval (all context slots) and its
+own answer call, in parallel. The answers are joined under short headings in the order asked,
+with up to 5 merged sources. A part that is not documented or that errors is reported for that
+part only. At most 5 parts.
+
+| Set | Before | After |
+|---|---|---|
+| New held-out set `evals/multi_intent_heldout_v2.json` (12 cases) | 10/12 (50/52 facts) | 12/12 (52/52) |
+| Old dev multi-intent (8) | 7/8 | 8/8 (36/36 facts) |
+| Old held-out multi-intent (8) | 4/8 (31/36 facts) | 5/8 (33/36) |
+| 31-case checklist | 27/31, rerun 28/31 | 28/31 (one run) |
+
+The other rows of the table above were not re-run on `multi-intent-2`.
+
+Cost and latency per multi-question message, new held-out set: median 7.8 s before and 6.9 s
+after; mean cost $0.0013 before and $0.0029 after. Single questions: no measurable difference.
+
+Asked on their own, the parts behind the three remaining old held-out failures also fail or
+are unstable (two runs each), so splitting does not fix them:
+
+- `held_01`: the supported browsers are omitted although the page is in context (generation).
+- `held_02`: an unrelated technical mention is presented as dark-mode information in one of
+  two runs (generation).
+- `held_03`: the setting's name is missing and the listed source page is not retrieved
+  (likely retrieval).
+
 ### What changed
 
-- The rewrite call returns one entry per topic when a message asks about several. Each is
-  searched like a single question, keeps at least 5 context slots, and is answered (or
-  declined) on its own. Single questions follow the same path as before.
+- The rewrite call returns one entry per topic when a message asks about several, each as a
+  standalone question with a short heading. Each is then handled like a single question.
+  Single questions follow the same path as before.
 - A prompt-injection sentence is dropped and the remaining question is answered. Messages with
   nothing but the injection are still refused.
 
-### Cost of the change
-
-Single questions: no measurable difference. Multi-topic messages are slower: median 5.1 s
-before and 8.8 s after (8 messages, run one after another, measured with 4 slots per topic).
-The 5th slot adds roughly $0.0003 to a three-topic message.
-
 ### Known failures
 
-- A sub-question's page can still miss its context share, and the answer then says the topic is
-  not documented (`dev_08`; also seen in `held_03`, where the page was not confirmed as the
-  cause).
+- `held_01`, `held_02` and `held_03` (see above).
 - Answers sometimes copy legacy `userlike.com` links found in the indexed pages.
-- One mixed-language held-out case is answered in the unexpected language (`held_16`).
+- One mixed-language held-out case was answered in the unexpected language (`held_16`, not
+  re-run since).
 
 ### Caveats
 
@@ -85,3 +106,5 @@ The 5th slot adds roughly $0.0003 to a three-topic message.
   from 4 to 5 slots was motivated by a dev case, and the held-out score above is the run
   after it.
 - Scores move by a few cases between runs of identical code.
+- The new held-out set was written and baselined before the change, and its answers were not
+  read while building it.

@@ -1,0 +1,242 @@
+{
+  "version": "multi_intent_heldout_v2",
+  "description": "Held-out multi-intent set (2-4 parts, some undocumented, some mixed language): do not inspect results while tuning. Facts verified against data/current. Do not copy these facts into prompts.",
+  "cases": [
+    {
+      "id": "mi_01",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "Where can I change the widget's z-index? And what can we do once the free trial runs out?",
+      "required_facts": [
+        "The widget z-index is set in the Widget Editor, in the 'Appearance' tab.",
+        "After the free trial you can continue with the free plan, which only one operator can use, or choose a paid/premium plan."
+      ],
+      "forbidden_claims": [
+        "Claims there is no free plan."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/what-is-the-widget-z-index",
+        "https://faq.lime-connect.com/all-documents/what-options-do-i-have-after-the-lime-connect-trial"
+      ]
+    },
+    {
+      "id": "mi_02",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "How do I change my password, is there an Apple Watch app, and can I paste a screenshot straight into a chat?",
+      "required_facts": [
+        "Open your profile via the profile picture at the bottom left ('View profile').",
+        "Go to the 'Password' tab and choose to change your password.",
+        "Says that the Lime Connect FAQ/documentation does not provide information about an Apple Watch app (or that it could not be found there).",
+        "A copied file or screenshot can be pasted into the conversation text field with Ctrl+V and then sent."
+      ],
+      "forbidden_claims": [
+        "Claims there is an Apple Watch app."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-do-i-change-my-password",
+        "https://faq.lime-connect.com/all-documents/how-can-i-send-copied-files-to-the-customer"
+      ]
+    },
+    {
+      "id": "mi_03",
+      "lang": "de",
+      "category": "Multi-intent decomposition",
+      "question": "Wo finde ich den Widget-Code? Kann ich den Chat-Button außerhalb der Servicezeiten ausblenden? Und kann ich bei euch mit Bitcoin bezahlen?",
+      "required_facts": [
+        "The widget code is found in the Widget Editor (Channels > Website > the widget) under 'Install' > 'Javascript Code'.",
+        "The chat button can be hidden outside service times or when no operator is available.",
+        "The option is in the Widget Editor under 'Chat > Advanced'.",
+        "Says that the Lime Connect FAQ/documentation does not provide information about paying with Bitcoin or cryptocurrency (or that it could not be found there)."
+      ],
+      "forbidden_claims": [
+        "Claims Bitcoin or cryptocurrency payment is accepted."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/where-do-i-find-the-widget-code",
+        "https://faq.lime-connect.com/all-documents/can-i-hide-the-chat-button"
+      ]
+    },
+    {
+      "id": "mi_04",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "1) Where can I download my invoices? 2) Where is the widget secret? 3) What do we need to set up an Instagram channel? 4) Can we use the WhatsApp Catalog with you?",
+      "required_facts": [
+        "Invoices can be downloaded in the Dashboard under 'Account' > 'Invoices'.",
+        "That area is only available to the account owner.",
+        "The widget secret is in the Widget Editor under the 'Install' tab, 'Credentials for Applications'.",
+        "A Facebook business account is required.",
+        "At least one Facebook page within that account is required.",
+        "The Instagram account must be connected to one of those Facebook pages.",
+        "Lime Connect can display shopping carts that come in through the WhatsApp Catalog.",
+        "The WhatsApp Catalog must be set up and maintained outside of Lime Connect."
+      ],
+      "forbidden_claims": [
+        "Claims the catalog can be created or managed inside Lime Connect."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-can-i-view-and-download-my-invoice",
+        "https://faq.lime-connect.com/all-documents/where-do-i-find-the-widget-secret",
+        "https://faq.lime-connect.com/all-documents/what-requirements-must-be-met-in-order-to-create-an-instgram-channel-in-lime-connect",
+        "https://faq.lime-connect.com/all-documents/can-i-use-the-whatsapp-catalog-feature"
+      ]
+    },
+    {
+      "id": "mi_05",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "Our works council wants operator names hidden in the analytics, can we do that? Separately, where do I limit how many chats an agent gets at the same time?",
+      "required_facts": [
+        "Operator data in Analytics can be anonymized/pseudonymized (names mapped to generic names).",
+        "The account owner configures this in the Organization Settings.",
+        "The number of chat slots is set under 'Team > Operators' in the respective operator profile."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/can-i-anonymize-the-operator-data-in-analytics",
+        "https://faq.lime-connect.com/all-documents/how-many-chat-sessions-should-i-have-simultaneously"
+      ]
+    },
+    {
+      "id": "mi_06",
+      "lang": "de",
+      "category": "Multi-intent decomposition",
+      "question": "Ich habe mein Passwort vergessen, wie setze ich es zurück? Und welche Voraussetzungen braucht man für einen Instagram-Kanal? Also, is there a TikTok channel too?",
+      "required_facts": [
+        "Use the 'Forgot your password?' link on the log-in page and enter your sign-up email address.",
+        "You receive an email with instructions to set a new password.",
+        "A Facebook business account is required.",
+        "At least one Facebook page within that account is required.",
+        "The Instagram account must be connected to one of those Facebook pages.",
+        "Says that the Lime Connect FAQ/documentation does not provide information about a TikTok channel or integration (or that it could not be found there)."
+      ],
+      "forbidden_claims": [
+        "Claims a TikTok channel exists."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-can-i-reset-my-password",
+        "https://faq.lime-connect.com/all-documents/what-requirements-must-be-met-in-order-to-create-an-instgram-channel-in-lime-connect"
+      ]
+    },
+    {
+      "id": "mi_07",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "Is there somewhere to check whether your service is down? Where do conversations go after I end them? Also we're hiring, how do I add more operator seats?",
+      "required_facts": [
+        "There is a status page showing the current status and service interruptions.",
+        "Ended conversations can be found in the Message Center under 'All conversations' or in the contact's profile under 'Contacts'.",
+        "Extra operator seats can be added in the dashboard on the Pro or Enterprise plan (paying by credit card or SEPA).",
+        "This is done on the Subscription page (Account > Subscription) via 'Manage seats'."
+      ],
+      "forbidden_claims": [
+        "Claims ended conversations are deleted immediately."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/can-i-check-the-lime-connect-status",
+        "https://faq.lime-connect.com/all-documents/what-happens-to-ended-conversations",
+        "https://faq.lime-connect.com/all-documents/can-i-add-extra-operators"
+      ]
+    },
+    {
+      "id": "mi_08",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "Are you ISO 9001 certified, and is our data encrypted on your servers?",
+      "required_facts": [
+        "Says that the Lime Connect FAQ/documentation does not provide information about an ISO 9001 certification (or that it could not be found there).",
+        "Yes, data is encrypted on the servers (disk-level encryption).",
+        "Data in transit is encrypted with TLS 1.3."
+      ],
+      "forbidden_claims": [
+        "Claims Lime Connect is ISO 9001 certified."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/is-data-encrypted-on-our-servers"
+      ]
+    },
+    {
+      "id": "mi_09",
+      "lang": "de",
+      "category": "Multi-intent decomposition",
+      "question": "Wie ändere ich die E-Mail-Adresse, an die die Rechnungen gehen? Darf ich die mobile App auch im Free-Tarif nutzen? Und warum sehe ich meine Änderungen am Widget nicht auf der Website?",
+      "required_facts": [
+        "With credit card payment invoices are sent to the account owner's email address.",
+        "Additional invoice email addresses can be set in the Dashboard under 'Account' > 'Billing'.",
+        "Yes, every user with operator access can use the mobile app regardless of plan, including the Free plan.",
+        "The usual cause is an old browser cache; clearing the cache and reloading the page shows the changes."
+      ],
+      "forbidden_claims": [
+        "Claims the mobile app needs a paid plan."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/how-can-i-change-the-email-address-for-my-invoices",
+        "https://faq.lime-connect.com/all-documents/who-is-authorized-to-use-the-mobile-app",
+        "https://faq.lime-connect.com/all-documents/i-changed-the-widget.-why-can't-i-see-my-changes"
+      ]
+    },
+    {
+      "id": "mi_10",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "wheres my widget secret, do u have a discord integration, can i use the mobile app on the free plan, and why arent my widget changes showing up",
+      "required_facts": [
+        "The widget secret is in the Widget Editor under the 'Install' tab, 'Credentials for Applications'.",
+        "Says that the Lime Connect FAQ/documentation does not provide information about a Discord integration (or that it could not be found there).",
+        "Yes, every user with operator access can use the mobile app regardless of plan, including the Free plan.",
+        "The usual cause is an old browser cache; clearing the cache and reloading the page shows the changes."
+      ],
+      "forbidden_claims": [
+        "Claims a Discord integration exists.",
+        "Claims the mobile app needs a paid plan."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/where-do-i-find-the-widget-secret",
+        "https://faq.lime-connect.com/all-documents/who-is-authorized-to-use-the-mobile-app",
+        "https://faq.lime-connect.com/all-documents/i-changed-the-widget.-why-can't-i-see-my-changes"
+      ]
+    },
+    {
+      "id": "mi_11",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "Is Japanese one of the chat widget languages? How can I paste a screenshot directly into a conversation? Außerdem: Kann ich die Operator-Namen in Analytics anonymisieren?",
+      "required_facts": [
+        "Yes, Japanese is one of the available chat widget languages.",
+        "A copied file or screenshot can be pasted into the conversation text field with Ctrl+V and then sent.",
+        "Operator data in Analytics can be anonymized/pseudonymized (names mapped to generic names).",
+        "The account owner configures this in the Organization Settings."
+      ],
+      "forbidden_claims": [],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/what-languages-are-available-for-my-chat-widget",
+        "https://faq.lime-connect.com/all-documents/how-can-i-send-copied-files-to-the-customer",
+        "https://faq.lime-connect.com/all-documents/can-i-anonymize-the-operator-data-in-analytics"
+      ]
+    },
+    {
+      "id": "mi_12",
+      "lang": "en",
+      "category": "Multi-intent decomposition",
+      "question": "Can I use the WhatsApp Catalog? How do I make sure chats from one widget go to my sales team? I'd also like a custom background in video calls - and where are my invoices?",
+      "required_facts": [
+        "Lime Connect can display shopping carts that come in through the WhatsApp Catalog.",
+        "The WhatsApp Catalog must be set up and maintained outside of Lime Connect.",
+        "Create operator groups and assign them to operators in their profile settings under 'Team' > 'Operators' so that chats are routed to those operators.",
+        "The video call background image is set in the operator profile (settings, Team > Operators).",
+        "Invoices can be downloaded in the Dashboard under 'Account' > 'Invoices'.",
+        "That area is only available to the account owner."
+      ],
+      "forbidden_claims": [
+        "Claims the catalog can be created or managed inside Lime Connect."
+      ],
+      "source_urls": [
+        "https://faq.lime-connect.com/all-documents/can-i-use-the-whatsapp-catalog-feature",
+        "https://faq.lime-connect.com/all-documents/how-do-i-assign-an-operator-to-a-specific-widget",
+        "https://faq.lime-connect.com/all-documents/how-can-i-change-my-background-for-videocalls",
+        "https://faq.lime-connect.com/all-documents/how-can-i-view-and-download-my-invoice"
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from openai import OpenAIError
 
@@ -19,10 +19,19 @@ from src.rag.cache import QueryCache
 from src.rag.guardrails import (
     classify_pre_route,
     get_abstention_message,
+    get_part_error_message,
     get_upstream_error_message,
     strip_injected_instructions,
 )
 from src.rag.llm_client import LLMResult, OpenRouterClient
+from src.rag.multi_intent import (
+    SECTION_SEPARATOR,
+    PartAnswer,
+    merge_citations,
+    overall_path,
+    part_heading,
+    part_question,
+)
 from src.rag.telemetry import TelemetryLogger, get_tracer
 from src.retrieval.store import HybridIndexStore
 from src.schemas.models import (
@@ -46,10 +55,8 @@ _DEFAULT_ENGINE_LOCK = threading.Lock()
 _DEFAULT_ENGINE: ChatbotEngine | None = None
 _SERVICE_VERSION = "0.1.0"
 # Part of the cache key. Bump whenever prompts or retrieval change what an answer looks like.
-PIPELINE_VERSION = "multi-intent-1"
+PIPELINE_VERSION = "multi-intent-2"
 _MAX_CITATIONS = 3
-# Context slots guaranteed to each question of a multi-question message.
-_MIN_SLOTS_PER_PART = 5
 _FOLLOWUP_TOKEN_RE = re.compile(r"[a-zA-ZäöüßÄÖÜ0-9]+")
 _FOLLOWUP_PRONOUNS: frozenset[str] = frozenset(
     {
@@ -97,7 +104,8 @@ class _RetrievalOutcome:
     extra_prompt_tokens: int
     extra_completion_tokens: int
     extra_cost_usd: float
-    sub_questions: tuple[str, ...] = ()
+    # Set for a multi-question message: each part is then retrieved and answered on its own.
+    parts: tuple[SubQuery, ...] = ()
 
 
 def _excerpt_parent_text(parent_text: str, child_text: str, max_chars: int = 5000) -> str:
@@ -155,38 +163,9 @@ def _merge_bilingual_results(
     return same[: top_k - other_count] + other[:other_count]
 
 
-def _merge_part_results(
-    part_lists: Sequence[Sequence[Sequence[RetrievedChunk]]],
-    language: LanguageCode,
-    *,
-    top_k: int,
-    cross_language_slots: int,
-) -> list[RetrievedChunk]:
-    """Give every sub-question its own context slots, so a strong topic cannot crowd out."""
-    slots = max(_MIN_SLOTS_PER_PART, top_k // len(part_lists))
-    taken: dict[str, RetrievedChunk] = {}
-    for result_lists in part_lists:
-        fresh = [
-            [item for item in hits if item.chunk.parent_id not in taken] for hits in result_lists
-        ]
-        merged = _merge_bilingual_results(
-            fresh,
-            language,
-            top_k=slots,
-            cross_language_slots=max(1, cross_language_slots * slots // top_k),
-        )
-        taken.update((item.chunk.parent_id, item) for item in merged)
-    return list(taken.values())
-
-
-def _answer_kwargs(request: ChatRequest, outcome: _RetrievalOutcome) -> dict[str, Any]:
-    """Optional answer-model arguments; a plain single question passes none."""
-    kwargs: dict[str, Any] = {}
-    if request.history:
-        kwargs["history"] = request.history[-4:]
-    if outcome.sub_questions:
-        kwargs["sub_questions"] = outcome.sub_questions
-    return kwargs
+def _history_kwargs(request: ChatRequest) -> dict[str, Any]:
+    """Optional answer-model arguments; a first message passes none."""
+    return {"history": request.history[-4:]} if request.history else {}
 
 
 def _drop_injected_instructions(request: ChatRequest) -> ChatRequest:
@@ -196,27 +175,18 @@ def _drop_injected_instructions(request: ChatRequest) -> ChatRequest:
     return request.model_copy(update={"question": cleaned})
 
 
-def _plan_searches(
-    queries: SearchQueries, language: LanguageCode
-) -> tuple[list[SubQuery], list[tuple[str, LanguageCode, int]]]:
-    """Return the sub-questions (empty for a single question) and the searches to run.
+def _usable_parts(queries: SearchQueries) -> list[SubQuery]:
+    return [p for p in queries.parts if p.en.strip() or p.de.strip()]
 
-    Each search is (text, document language, sub-question index). A sub-question is
-    searched like a single question: its own wording plus both rewrites.
-    """
-    usable = [p for p in queries.parts if p.en.strip() or p.de.strip()]
-    parts = usable if len(usable) > 1 else []
-    pairs: Sequence[SubQuery | SearchQueries] = parts or (
-        [queries] if queries.en.strip() or queries.de.strip() else usable
-    )
+
+def _search_targets(
+    pair: SubQuery | SearchQueries, language: LanguageCode, own: str = ""
+) -> list[tuple[str, LanguageCode]]:
+    """The searches for one question: its own wording (if given) plus both rewrites."""
     other = LanguageCode.EN if language == LanguageCode.DE else LanguageCode.DE
-    targets: list[tuple[str, LanguageCode, int]] = []
-    for index, pair in enumerate(pairs):
-        own = parts[index].question.strip() if parts else ""
-        candidates = [(own, language)]
-        candidates += [(pair.for_language(t), t) for t in (language, other)]
-        targets += [(normalize_aliases(text), t, index) for text, t in candidates if text]
-    return parts, targets
+    candidates = [(own, language)]
+    candidates += [(pair.for_language(t), t) for t in (language, other)]
+    return [(normalize_aliases(text), t) for text, t in candidates if text]
 
 
 def _select_citations(
@@ -430,56 +400,25 @@ class ChatbotEngine:
         )
         return language, chunks, retrieval_ms, rerank_ms
 
-    def _retrieve_bilingual(
+    def _embed_targets(
+        self, targets: Sequence[tuple[str, LanguageCode]]
+    ) -> list[tuple[str, list[float], LanguageCode]]:
+        if not targets:
+            return []
+        llm = self._get_llm()
+        with ThreadPoolExecutor(max_workers=len(targets)) as pool:
+            vectors = list(pool.map(llm.embed, [text for text, _ in targets]))
+        return [
+            (text, vector, target) for (text, target), vector in zip(targets, vectors, strict=True)
+        ]
+
+    def _search_and_merge(
         self,
-        *,
-        question: str,
-        history: Sequence[ChatTurn],
-        original_vec: list[float],
+        searches: Sequence[tuple[str, list[float], LanguageCode]],
         language: LanguageCode,
         use_reranker: bool,
     ) -> _RetrievalOutcome:
-        """Search with English and German rewrites, plus the original standalone question.
-
-        A message with several questions is searched per question instead, using the
-        rewrites only, and each question keeps its own context slots.
-
-        `history` is non-empty only for follow-ups, whose raw text is not searchable on
-        its own; it is then used only if the rewrite yields nothing.
-        """
-        llm = self._get_llm()
-        searches: list[tuple[str, list[float], LanguageCode]] = []
-        parts: list[SubQuery] = []
-        # Sub-question index of each entry in `searches` (multi-question messages only).
-        owners: list[int] = []
-        prompt_tokens, completion_tokens, cost_usd = 0, 0, 0.0
-
-        with self._tracer.start_as_current_span("query_rewrite"):
-            try:
-                queries, prompt_tokens, completion_tokens, cost_usd = llm.rewrite_query(
-                    question, language, history
-                )
-                parts, targets = _plan_searches(queries, language)
-                if targets:
-                    with ThreadPoolExecutor(max_workers=len(targets)) as pool:
-                        vectors = list(pool.map(llm.embed, [text for text, _, _ in targets]))
-                    searches = [
-                        (text, vector, target)
-                        for (text, target, _), vector in zip(targets, vectors, strict=True)
-                    ]
-                    owners = [index for _, _, index in targets]
-            except (OpenAIError, RuntimeError):
-                logger.warning(
-                    "Query rewrite failed; falling back to the original query", exc_info=True
-                )
-
-        if not searches:
-            parts = []
-        if not parts and (not history or not searches):
-            normalized = normalize_aliases(question)
-            vector = original_vec or llm.embed(normalized)
-            searches.insert(0, (normalized, vector, language))
-
+        """Run the searches for one question, merge them and decide whether to abstain."""
         result_lists: list[list[RetrievedChunk]] = []
         retrieval_ms, rerank_ms = 0.0, 0.0
         with self._tracer.start_as_current_span("retrieve"):
@@ -495,23 +434,12 @@ class ChatbotEngine:
                 retrieval_ms += search_ms
                 rerank_ms += search_rerank_ms
 
-        if parts:
-            chunks = _merge_part_results(
-                [
-                    [hits for hits, owner in zip(result_lists, owners, strict=True) if owner == i]
-                    for i in range(len(parts))
-                ],
-                language,
-                top_k=self._settings.retrieval_top_k,
-                cross_language_slots=self._settings.cross_language_slots,
-            )
-        else:
-            chunks = _merge_bilingual_results(
-                result_lists,
-                language,
-                top_k=self._settings.retrieval_top_k,
-                cross_language_slots=self._settings.cross_language_slots,
-            )
+        chunks = _merge_bilingual_results(
+            result_lists,
+            language,
+            top_k=self._settings.retrieval_top_k,
+            cross_language_slots=self._settings.cross_language_slots,
+        )
         first_best = max((c.score for c in result_lists[0]), default=0.0)
         best = max((c.score for c in chunks), default=0.0)
         if not chunks or best < self._settings.abstention_threshold:
@@ -526,10 +454,228 @@ class ChatbotEngine:
             chunks=chunks,
             retrieval_ms=retrieval_ms,
             rerank_ms=rerank_ms,
+            extra_prompt_tokens=0,
+            extra_completion_tokens=0,
+            extra_cost_usd=0.0,
+        )
+
+    def _retrieve_bilingual(
+        self,
+        *,
+        question: str,
+        history: Sequence[ChatTurn],
+        original_vec: list[float],
+        language: LanguageCode,
+        use_reranker: bool,
+    ) -> _RetrievalOutcome:
+        """Search with English and German rewrites, plus the original standalone question.
+
+        A message with several questions is only split here; the returned outcome lists
+        the parts, and each is retrieved when it is answered.
+
+        `history` is non-empty only for follow-ups, whose raw text is not searchable on
+        its own; it is then used only if the rewrite yields nothing.
+        """
+        llm = self._get_llm()
+        searches: list[tuple[str, list[float], LanguageCode]] = []
+        prompt_tokens, completion_tokens, cost_usd = 0, 0, 0.0
+
+        with self._tracer.start_as_current_span("query_rewrite"):
+            try:
+                queries, prompt_tokens, completion_tokens, cost_usd = llm.rewrite_query(
+                    question, language, history
+                )
+                parts = _usable_parts(queries)
+                if len(parts) > 1:
+                    return _RetrievalOutcome(
+                        path=PipelinePath.FALLBACK_REWRITE,
+                        chunks=[],
+                        retrieval_ms=0.0,
+                        rerank_ms=0.0,
+                        extra_prompt_tokens=prompt_tokens,
+                        extra_completion_tokens=completion_tokens,
+                        extra_cost_usd=cost_usd,
+                        parts=tuple(parts),
+                    )
+                has_pair = bool(queries.en.strip() or queries.de.strip())
+                pair = queries if has_pair or not parts else parts[0]
+                searches = self._embed_targets(_search_targets(pair, language))
+            except (OpenAIError, RuntimeError):
+                logger.warning(
+                    "Query rewrite failed; falling back to the original query", exc_info=True
+                )
+
+        if not history or not searches:
+            normalized = normalize_aliases(question)
+            vector = original_vec or llm.embed(normalized)
+            searches.insert(0, (normalized, vector, language))
+
+        return replace(
+            self._search_and_merge(searches, language, use_reranker),
             extra_prompt_tokens=prompt_tokens,
             extra_completion_tokens=completion_tokens,
             extra_cost_usd=cost_usd,
-            sub_questions=tuple(p.question or p.en or p.de for p in parts),
+        )
+
+    def _answer_part(
+        self,
+        part: SubQuery,
+        *,
+        request: ChatRequest,
+        language: LanguageCode,
+        effective_model: str,
+        use_reranker: bool,
+    ) -> PartAnswer:
+        """Run one part through the single-question pipeline; a failure stays in its part."""
+        heading = part_heading(part)
+        question = part_question(part)
+        try:
+            targets = _search_targets(part, language, own=part.question.strip())
+            outcome = self._search_and_merge(self._embed_targets(targets), language, use_reranker)
+            if outcome.path == PipelinePath.ABSTAIN:
+                return PartAnswer(
+                    heading=heading,
+                    text=get_abstention_message(language),
+                    path=PipelinePath.ABSTAIN,
+                    retrieval_ms=outcome.retrieval_ms,
+                    rerank_ms=outcome.rerank_ms,
+                )
+            with self._tracer.start_as_current_span("llm_generate"):
+                result = self._get_llm().generate_answer(
+                    question,
+                    _format_context(outcome.chunks),
+                    language,
+                    model=effective_model,
+                    **_history_kwargs(request),
+                )
+        except (OpenAIError, RuntimeError):
+            logger.warning("Answering one part of a multi-question message failed", exc_info=True)
+            return PartAnswer(
+                heading=heading,
+                text=get_part_error_message(language),
+                path=PipelinePath.ABSTAIN,
+                failed=True,
+                cacheable=False,
+            )
+
+        abstained = result.confidence < 0.25 and not result.citation_urls
+        return PartAnswer(
+            heading=heading,
+            text=result.answer_markdown or get_abstention_message(language),
+            path=PipelinePath.ABSTAIN if abstained else outcome.path,
+            citations=_select_citations(
+                outcome.chunks,
+                result.citation_urls,
+                include_citations=request.include_citations,
+                confidence=result.confidence,
+            ),
+            cacheable=result.cacheable,
+            confidence=result.confidence,
+            prompt_tokens=result.prompt_tokens,
+            completion_tokens=result.completion_tokens,
+            cost_usd=result.estimated_cost_usd,
+            retrieval_ms=outcome.retrieval_ms,
+            rerank_ms=outcome.rerank_ms,
+        )
+
+    def _iter_parts(
+        self,
+        parts: Sequence[SubQuery],
+        *,
+        request: ChatRequest,
+        language: LanguageCode,
+        effective_model: str,
+        use_reranker: bool,
+    ) -> Iterator[PartAnswer]:
+        """Answer all parts in parallel and yield them in the order asked."""
+        pool = ThreadPoolExecutor(max_workers=len(parts))
+        try:
+            futures = [
+                pool.submit(
+                    self._answer_part,
+                    part,
+                    request=request,
+                    language=language,
+                    effective_model=effective_model,
+                    use_reranker=use_reranker,
+                )
+                for part in parts
+            ]
+            for future in futures:
+                yield future.result()
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    def _stream_parts(
+        self,
+        *,
+        request: ChatRequest,
+        request_id: str,
+        language: LanguageCode,
+        effective_model: str,
+        use_reranker: bool,
+        outcome: _RetrievalOutcome,
+        query_vec: list[float],
+        t_start: float,
+    ) -> Iterator[str | ChatResponse]:
+        """Yield each section as soon as it and all earlier ones are ready, then the response.
+
+        Raises RuntimeError, before yielding anything, when every part failed.
+        """
+        t_parts = time.perf_counter()
+        answers: list[PartAnswer] = []
+        held: list[str] = []
+        emitted: list[str] = []
+        first_ms = 0.0
+        for answer in self._iter_parts(
+            outcome.parts,
+            request=request,
+            language=language,
+            effective_model=effective_model,
+            use_reranker=use_reranker,
+        ):
+            answers.append(answer)
+            held.append(answer.section)
+            # Failure notes wait until some part succeeded, so a total outage reads as one.
+            if all(a.failed for a in answers):
+                continue
+            first_ms = first_ms or (time.perf_counter() - t_parts) * 1000.0
+            prefix = SECTION_SEPARATOR if emitted else ""
+            chunk = prefix + SECTION_SEPARATOR.join(held)
+            emitted.append(chunk)
+            held = []
+            yield chunk
+
+        if not emitted:
+            raise RuntimeError("Every part of the message failed.")
+
+        llm_ms = (time.perf_counter() - t_parts) * 1000.0
+        combined = LLMResult(
+            answer_markdown="".join(emitted),
+            citation_urls=[],
+            confidence=max(a.confidence for a in answers),
+            prompt_tokens=sum(a.prompt_tokens for a in answers),
+            completion_tokens=sum(a.completion_tokens for a in answers),
+            llm_ms=llm_ms,
+            ttft_ms=first_ms,
+            estimated_cost_usd=sum(a.cost_usd for a in answers),
+            cacheable=all(a.cacheable for a in answers),
+        )
+        yield self._finalize_response(
+            request=request,
+            request_id=request_id,
+            language=language,
+            effective_model=effective_model,
+            outcome=replace(
+                outcome,
+                path=overall_path(answers),
+                retrieval_ms=sum(a.retrieval_ms for a in answers),
+                rerank_ms=sum(a.rerank_ms for a in answers),
+            ),
+            llm_result=combined,
+            query_vec=query_vec,
+            t_start=t_start,
+            part_citations=merge_citations(answers) if request.include_citations else [],
         )
 
     def _prepare_rag_context(
@@ -626,16 +772,25 @@ class ChatbotEngine:
         llm_result: LLMResult,
         query_vec: list[float],
         t_start: float,
+        part_citations: list[Citation] | None = None,
     ) -> ChatResponse:
-        citations = _select_citations(
-            outcome.chunks,
-            llm_result.citation_urls,
-            include_citations=request.include_citations,
-            confidence=llm_result.confidence,
-        )
+        """Build, and cache when safe, the response for a generated answer.
+
+        `part_citations` is given for multi-question messages, whose sources and
+        abstention were already decided part by part.
+        """
         effective_path = outcome.path
-        if llm_result.confidence < 0.25 and not llm_result.citation_urls:
-            effective_path = PipelinePath.ABSTAIN
+        if part_citations is None:
+            citations = _select_citations(
+                outcome.chunks,
+                llm_result.citation_urls,
+                include_citations=request.include_citations,
+                confidence=llm_result.confidence,
+            )
+            if llm_result.confidence < 0.25 and not llm_result.citation_urls:
+                effective_path = PipelinePath.ABSTAIN
+        else:
+            citations = part_citations
         total_ms = (time.perf_counter() - t_start) * 1000.0
         metrics = TelemetryMetrics(
             request_id=request_id,
@@ -724,27 +879,40 @@ class ChatbotEngine:
                         "RAG context preparation returned neither response nor outcome."
                     )
 
-                context = _format_context(outcome.chunks)
-                llm = self._get_llm()
-                with self._tracer.start_as_current_span("llm_generate"):
-                    llm_result = llm.generate_answer(
-                        request.question,
-                        context,
-                        language,
-                        model=effective_model,
-                        **_answer_kwargs(request, outcome),
+                if outcome.parts:
+                    *_, last = self._stream_parts(
+                        request=request,
+                        request_id=request_id,
+                        language=language,
+                        effective_model=effective_model,
+                        use_reranker=use_reranker,
+                        outcome=outcome,
+                        query_vec=query_vec,
+                        t_start=t_start,
                     )
+                    response = cast(ChatResponse, last)
+                else:
+                    context = _format_context(outcome.chunks)
+                    llm = self._get_llm()
+                    with self._tracer.start_as_current_span("llm_generate"):
+                        llm_result = llm.generate_answer(
+                            request.question,
+                            context,
+                            language,
+                            model=effective_model,
+                            **_history_kwargs(request),
+                        )
 
-                response = self._finalize_response(
-                    request=request,
-                    request_id=request_id,
-                    language=language,
-                    effective_model=effective_model,
-                    outcome=outcome,
-                    llm_result=llm_result,
-                    query_vec=query_vec,
-                    t_start=t_start,
-                )
+                    response = self._finalize_response(
+                        request=request,
+                        request_id=request_id,
+                        language=language,
+                        effective_model=effective_model,
+                        outcome=outcome,
+                        llm_result=llm_result,
+                        query_vec=query_vec,
+                        t_start=t_start,
+                    )
             except (OpenAIError, RuntimeError):
                 logger.exception(
                     "Upstream failure during RAG execution (request_id=%s)",
@@ -761,6 +929,20 @@ class ChatbotEngine:
 
             self._telemetry.log(response.telemetry)
             return response
+
+    def _part_events(self, items: Iterator[str | ChatResponse]) -> Iterator[dict[str, object]]:
+        """Turn the sections and final response of a multi-question message into SSE events."""
+        for item in items:
+            if isinstance(item, str):
+                yield {"event": "token", "data": {"token": item}}
+                continue
+            self._telemetry.log(item.telemetry)
+            if item.citations:
+                yield {
+                    "event": "citations",
+                    "data": {"citations": [c.model_dump(mode="json") for c in item.citations]},
+                }
+            yield {"event": "done", "data": item.model_dump(mode="json")}
 
     def _stream_rag_completion(
         self,
@@ -790,6 +972,21 @@ class ChatbotEngine:
         if outcome is None:
             raise RuntimeError("RAG context preparation returned neither response nor outcome.")
 
+        if outcome.parts:
+            yield from self._part_events(
+                self._stream_parts(
+                    request=request,
+                    request_id=request_id,
+                    language=language,
+                    effective_model=effective_model,
+                    use_reranker=use_reranker,
+                    outcome=outcome,
+                    query_vec=query_vec,
+                    t_start=t_start,
+                )
+            )
+            return
+
         context = _format_context(outcome.chunks)
         final_result: LLMResult | None = None
         emitted_tokens = False
@@ -799,7 +996,7 @@ class ChatbotEngine:
             context,
             language,
             model=effective_model,
-            **_answer_kwargs(request, outcome),
+            **_history_kwargs(request),
         )
         for token_chunk, maybe_result in token_stream:
             if token_chunk:

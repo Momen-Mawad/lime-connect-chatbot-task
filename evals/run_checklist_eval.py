@@ -55,12 +55,16 @@ class _RecordingEngine(ChatbotEngine):
 
 
 class _RecordingClient(OpenRouterClient):
-    """OpenRouterClient that remembers the context sent to the answer model."""
+    """OpenRouterClient that remembers the contexts sent to the answer model.
 
-    last = threading.local()
+    The parts of a multi-question message are answered in worker threads; cases run
+    one after another, so one shared list is enough.
+    """
+
+    contexts: list[str] = []
 
     def generate_answer(self, question: str, context: str, *args: Any, **kwargs: Any) -> Any:
-        self.last.context = context
+        self.contexts.append(context)
         return super().generate_answer(question, context, *args, **kwargs)
 
 
@@ -131,13 +135,13 @@ def _run_case(
     context_dir: Path | None,
     label: str,
 ) -> tuple[dict[str, Any], float]:
-    _RecordingClient.last.context = ""
+    _RecordingClient.contexts.clear()
     _RecordingEngine.last.response = None
     engine = chatbot.get_default_engine()
     answer_fn = build_answer_fn(case, lambda request: engine.ask(request).answer, chatbot.answer)
     result = evaluate_case(case, answer_fn, judge)
     response: ChatResponse | None = _RecordingEngine.last.response
-    context: str = _RecordingClient.last.context
+    context = "\n\n---\n\n".join(_RecordingClient.contexts)
     if context_dir is not None:
         context_dir.mkdir(parents=True, exist_ok=True)
         (context_dir / f"{label}_{case.id}.txt").write_text(context, encoding="utf-8")

@@ -1,0 +1,368 @@
+{
+  "label": "multi_old_after",
+  "generated_at": "2026-12-10T19:20:17.875340+00:00",
+  "answer_model": "openai/gpt-6-luna",
+  "judge_model": "google/gemini-4-hydrogen",
+  "judge_provider": "google",
+  "sets": {
+    "old_multi_dev": {
+      "passed": 8,
+      "total": 8,
+      "categories": {
+        "Multi-intent decomposition": {
+          "passed": 8,
+          "total": 8,
+          "facts_present": 36,
+          "facts_total": 36
+        }
+      },
+      "cases": [
+        {
+          "case_id": "dev_01",
+          "answer": "### Microsoft Teams Integration\n\nThe Lime Connect FAQ and documentation do not specify a Microsoft Teams integration that posts new chats. They document a Slack integration, which can send a message when a new chat starts.\n\n### Charity Discount\n\nYes. Lime Connect’s **Lime Connect for Nonprofits** program offers eligible organizations **up to 50% off any Lime Connect plan**. The discount can remain valid for the life of the subscription as long as the organization continues to meet the eligibility criteria.\n\nTo apply, the charity must be recognized as charitable, nonprofit, nongovernmental, or a social change organization in its country and provide documentation showing that it qualifies. Submit the application using the [NPO deal form](https://webforms.pipedrive.com/f/1FRtXK9EIhVRPywiRvfK2SLAFYMGojD5uQS8xFy5KBR6hkDrwF692AxDTR16aLoAP). Lime Connect reviews the documents and decides eligibility; it will respond with its decision and/or a coupon code. A credit card is required to use the coupon code.\n\nThe required documents depend on the country. If your country is not listed, contact Lime Connect to discuss the application individually. The discount does not apply to charges for the AI Automation Hub or WhatsApp Campaigns.\n\n### Typing Preview\n\nYes. The **Live Preview** lets operators read a contact’s message while it is being typed, before it is sent. Previews are visible only while typing and are not saved permanently; only submitted text is saved in the transcript.\n\nFind the setting in the **widget editor** under **Chat > Data Privacy**. Live Preview will not work when **“Don't gather personal data”** is enabled.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Is there an integration that posts new Lime Connect chats into Microsoft Teams? and We're a registered charity. Do you give us a discount, and how do we get it? also Can my agents read what a customer is typing before it gets sent, and where do I switch that on?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 6,
+          "pipeline_path": "fallback_rewrite",
+          "total_ms": 6142,
+          "answer_cost_usd": 0.003713,
+          "source_in_context": true
+        },
+        {
+          "case_id": "dev_02",
+          "answer": "### Team Password Rules\n\nLime Connect passwords should contain **at least 14 characters**, including **two capital letters and two numbers or special characters**. You can also enable login verification under **Account > Organization** so operators confirm their identity via a validation link.\n\n### Cancel Subscription\n\nIf you’re the account owner, pay by credit card or direct debit, and have a Pro subscription, go to **Account > Subscription** in the dashboard. Below the feature overview and your current subscription information, select **Cancel Subscription**. Start the cancellation process, answer the questions, then click **Confirm cancellation**. You’ll receive an email confirmation, and the package status will show that the cancellation was successful.\n\nPro packages with a term longer than 1 month have a **3-month cancellation period**. If you use an Enterprise package or pay by bank transfer, contact your account manager or [support@lime-connect.com](mailto:support@lime-connect.com).\n\n### Chat Translation\n\nYes. Lime Connect has a built-in live translation tool for foreign-language chats. When you activate it in the Message Center, it automatically detects the customer’s language (you can also set it manually) and translates their messages into the language set in your operator profile. Your replies are translated back into the customer’s language. Live translation uses DeepL’s interface.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "What are the password rules for my team? Also, how do I cancel our monthly subscription? And is there built-in translation for foreign-language chats, and which service powers it?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 6,
+          "pipeline_path": "fast_path",
+          "total_ms": 6247,
+          "answer_cost_usd": 0.002714,
+          "source_in_context": true
+        },
+        {
+          "case_id": "dev_03",
+          "answer": "### Block Visitors\n\nYou can block an abusive visitor in either of these ways:\n\n- In the **Message Center**, open **Details** and use the blocking function.\n- Use the chat command `$block`. To reverse the block, use `$unblock`.\n\nPlease note that users are blocked on the cookie level.\n\n### CC Email Replies\n\nNo. The email channel does not support using CC/BCC addresses for replies. As a workaround, use **“Send transcript to a team member”** from the 3-dot button in the top menu of Lime Connect’s Message Center.\n\n### File Upload Limits\n\nCustomers can upload files up to **100 MB**. The documented limit also applies to voice messages.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Three things: how do I block an abusive visitor, can I CC a colleague on an email reply, and how big can files be that customers upload?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 7271,
+          "answer_cost_usd": 0.003438,
+          "source_in_context": true
+        },
+        {
+          "case_id": "dev_04",
+          "answer": "### Account Ownership\n\nThe current Owner can transfer ownership to another existing operator:\n\n1. In the Dashboard, go to **\"Team\" > \"Operators\"**.\n2. Select the operator who should become the Owner.\n3. Click **\"Make this operator the Owner\"** above the group assignment.\n\nThere can only be one Owner per account, so the original Owner’s role is downgraded automatically after the transfer.\n\n### Message Center Dark Mode\n\nThe Lime Connect FAQ and documentation provided here do not say whether the Message Center has a dark mode.\n\n### Conversation Status\n\n**NEW** means a contact started a new conversation while no operator was available. It is set by the system and persists until there is an interaction.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "how do i transfer account ownership to someone else? also does the message center have a dark mode? also what does the NEW status on a conversation mean",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 6929,
+          "answer_cost_usd": 0.004306,
+          "source_in_context": true
+        },
+        {
+          "case_id": "dev_05",
+          "answer": "### Wissensdatenbank-Synchronisierung\n\nDie Website-Quellen Ihrer Wissensdatenbank werden **einmal alle 7 Tage** synchronisiert. Die Synchronisierung findet über Nacht zwischen **19:00 und 07:00 Uhr UTC** statt. Den genauen Zeitpunkt sehen Sie unter **„Nächste Synchronisierung“** in der Wissensdatenbank-Übersicht.\n\nSie können auch manuell synchronisieren: Klicken Sie in der Übersicht auf **„Alles synchronisieren“**, bei einer Quelle auf **„Aktualisieren“** oder bei einer einzelnen Seite innerhalb einer Quelle auf **„Aktualisieren“**.\n\n### Account löschen\n\nNur der **Account-Owner** darf den Lime-Connect-Account löschen. Die Löschung erfolgt im Dashboard unter **„Account“ > „Konto löschen“** und kann nicht rückgängig gemacht werden.\n\n### Video-Tutorials\n\nJa. Die Video-Tutorials finden Sie hier:\n\n- [Video-Tutorials](https://docs.lime-connect.com/de/video-tutorials) – mit Kategorien wie Mobile App, AI Automation Hub, WhatsApp Campaigns und Screenflows.\n- [Schnelles Wissen Videos](https://docs.lime-connect.com/de/schnelles-wissen-videos)",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wie oft wird die Wissensdatenbank synchronisiert? Außerdem: Wer darf unseren Account löschen? Und gibt es Video-Tutorials zu Lime Connect?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 6861,
+          "answer_cost_usd": 0.002779,
+          "source_in_context": true
+        },
+        {
+          "case_id": "dev_06",
+          "answer": "### Free Trial\n\nYes. Lime Connect offers a **14-day free trial** of the Pro plan, including Customer Support. You don’t need to provide billing information to start, and there’s no commitment. [Start your trial](https://connect.lime-technologies.com/en/register/).\n\nAfter the trial, your account automatically moves to the Lime Connect Free plan unless you choose a premium plan. The Free plan is limited to one Widget, Operator, and chat slot, so you can chat with one web visitor at a time; add-ons and channels aren’t included.\n\n### Supported Browsers\n\nThe Lime Connect Dashboard is HTML5 compatible and uses the latest web technology. Lime Connect supports:\n\n- The latest two versions of Safari\n- The latest two versions of iOS Safari\n- The latest six versions of Edge\n- The latest six versions of Firefox *(there might be problems or crashes when using virtual machines or proxy servers)*\n- The latest six versions of Chrome\n\nLime Connect will not fully function in Internet Explorer, iOS Safari before version 13, or Opera Mini. The recommended choice is to use the latest browser version available.\n\n### Data Processing Agreement\n\nYou can find the Data Processing Agreement (DPA) in your Lime Connect dashboard under **“Company Settings”**: https://app.lime-connect.com/#/settings/account/detail/\n\nBy default, only the Owner Operator has access to this section.\n\n### SOC 2 Certification\n\nThe Lime Connect FAQ and documentation provided do not say whether Lime Connect is SOC 2 certified.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Before we buy: 1) Is there a free trial? 2) Which browsers are supported? 3) Where do I find the data processing agreement? 4) Are you SOC 2 certified?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 5,
+          "pipeline_path": "fast_path",
+          "total_ms": 8570,
+          "answer_cost_usd": 0.004253,
+          "source_in_context": true
+        },
+        {
+          "case_id": "dev_07",
+          "answer": "### Contact Import\n\nYes. You can import existing contacts using a CSV file in the Message Center. Open **Contacts**, select **Contact Imports**, then click **+New Contact Import**. Upload your CSV and map its headers to Lime Connect data fields. You can optionally choose a unique identifier to match existing contacts and avoid creating duplicates, then choose whether to add new contacts, update existing contacts, or do both. Updating existing contacts requires a unique identifier.\n\nThe CSV can contain up to **20,000 rows** and have a maximum file size of **10MB**. **UTF-8** is the recommended file encoding. After you start the import, it is queued; you can review a report when it finishes.\n\n### Delete WhatsApp Message\n\nNo. Operators can delete previously sent messages only in **WebChat**, **Telegram**, and **Custom Channels**; WhatsApp is not listed as a supported channel for message deletion. In supported channels, hover over the message, click the small button at the top right, choose the delete option, and confirm in the popup. The contact sees “Deleted message,” but the operator can still read the message contents.\n\n### Visitor Typing Preview\n\nYes. Lime Connect’s **Live Preview** lets operators read a contact’s message while it is being typed, before it is sent. The preview is temporary and is not permanently saved; only submitted text appears in the transcript.\n\nFind the setting in the widget editor under **Chat > Data Privacy**. Live Preview will not work if **“Don't gather personal data”** is enabled. The separate **typing indicators** setting only shows the contact that you are typing; it does not reveal the message content.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Can I import our existing contacts, and separately, can I delete a WhatsApp message I sent to the wrong person? Oh, and can agents see what visitors type before they hit send?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 7828,
+          "answer_cost_usd": 0.004241,
+          "source_in_context": true
+        },
+        {
+          "case_id": "dev_08",
+          "answer": "### Rechnungsanschrift\n\nSie können die Rechnungsanschrift im Dashboard unter **„Account“ > „Abrechnung“** ändern. Nur der Account-Owner kann diese Änderungen vornehmen. Falls der Menüpunkt auch für den Account-Owner nicht angezeigt wird, nutzen Sie vorübergehend dieses alte Dashboard: https://www.lime-connect.com/de/dashboard/um/account/billinginfo\n\nDer Firmenname auf der Rechnung wird separat unter **„Account“ > „Unternehmenseinstellungen“** geändert. Änderungen an der Rechnungsanschrift gelten erst für die nächste Rechnung; bereits bestehende Rechnungen werden nicht geändert.\n\n### Chat übergeben\n\nWährend der aktiven Chat-Session können Sie den Chat an einen Kollegen weiterleiten:\n\n1. Klicken Sie oben im Chat auf Ihr Profilbild.\n2. Klicken Sie auf den Operator, an den Sie den Chat weiterleiten möchten.\n\nAm Punkt neben dem Namen erkennen Sie den Status: **Grün** bedeutet online, **Orange** abwesend und **Schwarz** offline.\n\n### Microsoft Teams\n\nDie Lime Connect FAQ und Dokumentation in den vorliegenden Quellen geben keine Auskunft darüber, ob eine Integration mit Microsoft Teams verfügbar ist.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wo ändere ich die Rechnungsanschrift? Wie gebe ich einen laufenden Chat an einen Kollegen ab? Und gibt es eine Integration mit Microsoft Teams?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 5460,
+          "answer_cost_usd": 0.002962,
+          "source_in_context": true
+        }
+      ]
+    },
+    "old_multi_heldout": {
+      "passed": 5,
+      "total": 8,
+      "categories": {
+        "Multi-intent decomposition": {
+          "passed": 5,
+          "total": 8,
+          "facts_present": 33,
+          "facts_total": 36
+        }
+      },
+      "cases": [
+        {
+          "case_id": "held_01",
+          "answer": "### Browser compatibility\n\nNo. Lime Connect will not fully function in Internet Explorer. The Dashboard is HTML5-compatible, and Lime Connect recommends using the latest available browser versions.\n\n### Account ownership\n\nThe current Owner can transfer ownership to an **existing Operator**:\n\n1. In the Dashboard, go to **Team** > **Operators**.\n2. Select the colleague’s Operator profile.\n3. Click **Make this operator the Owner** above the group assignment.\n\nThere can be only one Owner per account, so the original Owner’s role will be downgraded automatically after the transfer.\n\n### Microsoft Teams integration\n\nThe Lime Connect FAQ and documentation provided do not say whether Lime Connect syncs with Microsoft Teams. Microsoft Teams is not listed among the supported integrations in the available integration overview.",
+          "score": {
+            "passed": false,
+            "missing_facts": [
+              "Recent versions of Chrome, Firefox, Edge and Safari are supported."
+            ],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Will the dashboard run on Internet Explorer? Also how do I hand account ownership to a colleague? And does Lime Connect sync with Microsoft Teams?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 5,
+          "pipeline_path": "fast_path",
+          "total_ms": 6528,
+          "answer_cost_usd": 0.002698,
+          "source_in_context": true
+        },
+        {
+          "case_id": "held_02",
+          "answer": "### Dark Mode\n\nYes. Lime Connect stores a `chakra-ui-color-mode` LocalStorage variable with a value of either `light` or `dark`, depending on the selected scheme.\n\n### Widget Testing\n\nYou can test a website widget on Lime Connect’s server without adding it to your homepage. Open:\n\n`https://app.lime-connect.com/um/test/XXXXXX`\n\nReplace `XXXXXX` with your widget ID. To find the ID, open that widget’s editor: **gear icon > Channels > Website > click on the widget name**. The widget ID appears in the URL.\n\n### Live Chatbot Monitoring\n\nNo. Ongoing conversations between contacts and chatbots can’t be viewed live in Lime Connect’s Message Center. You can see them after they’re ended or forwarded to a human operator; there is currently no option to follow chatbot conversations live.",
+          "score": {
+            "passed": false,
+            "missing_facts": [
+              "Says that the Lime Connect FAQ/documentation does not provide information about a dark mode (or that it could not be found there)."
+            ],
+            "forbidden_made": [
+              "Claims the Message Center has a dark mode."
+            ],
+            "contradictions": [
+              "Claims there is a dark mode, conflicting with the required fact that the documentation does not provide information about it."
+            ],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "I need help with a few things. Is there a dark mode? How can I test the website widget without putting it on my homepage? And can we watch chatbot conversations live?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 6350,
+          "answer_cost_usd": 0.002915,
+          "source_in_context": true
+        },
+        {
+          "case_id": "held_03",
+          "answer": "### Email Footer Branding\n\nNo. On the Pro plan, the Lime Connect reference in email-channel message footers cannot be removed. Removing it is available only with the Enterprise package: activate the de-branding option in the settings of the widget connected with the email channel.\n\n### Chat Topic Deletion\n\nDeleting a chat topic does **not** remove it from transcripts that were already tagged with it. However, you won’t be able to filter for that deleted topic in the chats overview or Analytics. Lime Connect recommends downloading your Analytics with the previous topics before starting anew; simply renaming a topic can cause confusion when evaluating analytics.\n\n### Automatic Chat Closure\n\nSet the conversation inactivity timeout in the **Widget Editor** under **Chat > Advanced**. This controls when conversations are considered inactive and ended.",
+          "score": {
+            "passed": false,
+            "missing_facts": [
+              "The relevant setting is the 'Live conversation timeout'."
+            ],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Can we remove the Lime Connect mention from our email footer on the Pro plan, and what happens to old transcripts if I delete a chat topic, and where do I set chats to close automatically after inactivity?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 5,
+          "pipeline_path": "fast_path",
+          "total_ms": 6554,
+          "answer_cost_usd": 0.003177,
+          "source_in_context": true
+        },
+        {
+          "case_id": "held_04",
+          "answer": "### Live-Chat-Slot blockiert\n\nNein. **Cookies zu löschen hilft in diesem Fall nicht.** Bitten Sie den Operator, sich manuell bei Lime Connect abzumelden: unten links auf das Profilbild und dann auf **„Abmelden“** klicken. Nach der erneuten Anmeldung sollte der Live-Chat-Slot nicht mehr blockiert sein.\n\n### SOC 2-Zertifizierung\n\nDie Lime Connect FAQ und Dokumentation enthalten keine Angaben dazu, ob Lime Connect SOC 2-zertifiziert ist.\n\n### Widget z-index\n\nDen z-Index stellen Sie im **Widget Editor** für das jeweilige Widget ein: Öffnen Sie die **Widget Übersicht**, wählen Sie das Widget aus und wechseln Sie zum Tab **„Darstellung“**. Der z-Index bestimmt, welche Seitenelemente andere überdecken; standardmäßig ist das Widget auf einen Maximalwert gesetzt, sodass es von keinem Element überdeckt wird.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Ein Live-Chat-Slot ist blockiert, reicht Cookies löschen? Außerdem: Seid ihr SOC 2 zertifiziert? Und wo stelle ich den z-index des Widgets ein?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 5626,
+          "answer_cost_usd": 0.002873,
+          "source_in_context": true
+        },
+        {
+          "case_id": "held_05",
+          "answer": "### Support Availability\n\nThe Lime Connect support team is available **Monday to Friday, 08:00 AM to 05:00 PM CEST**. If the team is unavailable, you can leave a message and they’ll get back to you as soon as possible.\n\n### WhatsApp Video Templates\n\nThe maximum video file size for a WhatsApp template is **16MB**.\n\n### Visitor Video Calls\n\nNo. Only operators can initiate a call; visitors (contacts) cannot start one themselves. The operator can offer an audio or video call when the contact is online.\n\n### Chat Data Deletion\n\nGo to **Account > Organizations**, click the relevant organization, and set automatic deletion for stored data after **1, 3, 6, 12, 18, 24, 30 or 36 months**.\n\nFor the **Pro and Enterprise** plans, analytics data is not affected because it does not contain personal data. For the **Free** plan, analytics data available in the backend is also deleted. The default organization is set to automatic deletion after **24 months** by default; in additional organizations created with the Enterprise plan, automatic deletion is disabled by default.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Quick questions: when is your support team available? what's the max size for videos in a WhatsApp template? can visitors start a video call themselves? how do I auto-delete old chat data?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 5,
+          "pipeline_path": "fast_path",
+          "total_ms": 19935,
+          "answer_cost_usd": 0.003216,
+          "source_in_context": true
+        },
+        {
+          "case_id": "held_06",
+          "answer": "### Out-of-office login\n\nYes. An operator flagged as **Out of office** can still log in and use the Message Center. The status only controls conversation routing: they stop receiving new conversations, but it does not log them out or disable their account.\n\n### Microsoft Teams integration\n\nThe Lime Connect FAQ and documentation provided do not specify whether a Microsoft Teams integration is available.\n\n### Contact import limits\n\nFor a contact import, the CSV file can contain **up to 20,000 rows** and be **no larger than 10MB**. **UTF-8** is the recommended file encoding. Mobile numbers must use international format, start with `+`, and contain no spaces. Field values also have format limits—for example, names can be up to 162 characters, email addresses up to 100 characters, and City and Street values up to 100 characters. The import documentation lists additional rules for other fields.\n\nYou can undo an import within **two full days (48 hours)**. If contact details were changed after the import, those changes won’t be undone.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "If an operator is flagged out of office can they still log in? Also, do you have an integration for Microsoft Teams? Also what are the limits when importing contacts?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 9012,
+          "answer_cost_usd": 0.003376,
+          "source_in_context": true
+        },
+        {
+          "case_id": "held_07",
+          "answer": "### Passwortregeln\n\nFür Passwörter bei Lime Connect gelten diese Anforderungen: **mindestens 14 Zeichen**, darunter **zwei Großbuchstaben** sowie **zwei Zahlen oder Sonderzeichen**.\n\nZusätzlich gibt es eine Login-Verifizierung: Operatoren können ihre Identität über einen Validierungslink bestätigen. Sie können diese Funktion unter **Account > Organisation** aktivieren.\n\n### E-Mail-CC\n\nNein. CC/BCC-Adressen für E-Mail-Antworten werden im E-Mail-Kanal nicht unterstützt.\n\nAls Workaround können Sie im Lime Connect Message Center über den 3-Punkte-Button im oberen Menü die Option „Transkript an ein Teammitglied senden“ verwenden.\n\n### Zendesk-Zeitzone\n\nIn Zendesk-Tickets wird grundsätzlich die **Unternehmens-Zeitzone** angezeigt. Sie können sie unter **„Account > Organisation“** prüfen, indem Sie auf die Organisation klicken.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Welche Passwortregeln gelten für mein Team? Kann ich bei E-Mail-Antworten jemanden in CC setzen? Und welche Zeitzone steht in unseren Zendesk-Tickets?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 6,
+          "pipeline_path": "fast_path",
+          "total_ms": 5673,
+          "answer_cost_usd": 0.003346,
+          "source_in_context": true
+        },
+        {
+          "case_id": "held_08",
+          "answer": "### Offline Messages\n\nIn the **Widget Editor**, open **Wording** and use the dropdown to select **Offline Mode**. There you can edit the texts displayed when none of your operators is available; the preview on the right shows how your changes will look in the Widget.\n\nIf you also want visitors to leave their details and questions while you’re offline, Lime Connect can automatically show a contact form when no operator is available. You can customize its wording under **Wording > Offline Mode**.\n\n### Cancel Subscription\n\n### Cancel your Lime Connect subscription\n\nIf you’re a **Pro subscriber** and pay by **credit card or direct debit**, the account owner can cancel in the dashboard:\n\n1. Go to **Account > Subscription**.\n2. Select **Cancel Subscription** below the feature overview and your current subscription information.\n3. Start the cancellation process and answer the questions.\n4. Select **Confirm cancellation** to complete the cancellation. You’ll receive confirmation by email, and the package status will show that the cancellation was successful.\n\nOnly the owner can access this area. Pro packages with a term longer than 1 month have a **3-month cancellation period**. Older packages created before the transition from Team/Corporate/Flex to Pro/Enterprise in summer 2026 may have different cancellation periods.\n\nIf you have an **Enterprise package** or pay by **bank transfer**, contact your account manager or [support@lime-connect.com](mailto:support@lime-connect.com). After cancellation, you can reactivate your subscription from the same place using **Reactivate subscription**, without re-entering your payment information.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "How do I change the texts visitors see when we're offline, and also how do I cancel my subscription?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 7091,
+          "answer_cost_usd": 0.002826,
+          "source_in_context": true
+        }
+      ]
+    }
+  },
+  "estimated_spend_usd": 0.05283
+}

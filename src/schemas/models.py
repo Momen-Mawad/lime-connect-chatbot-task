@@ -181,6 +181,7 @@ class SubQuery(_BilingualQuery):
     """One independent question inside a message, with its own search queries."""
 
     question: str = ""
+    heading: str = ""
 
 
 class SearchQueries(_BilingualQuery):

@@ -1,0 +1,268 @@
+{
+  "label": "multi_v2_base",
+  "generated_at": "2026-12-10T19:14:58.922156+00:00",
+  "answer_model": "openai/gpt-6-luna",
+  "judge_model": "google/gemini-4-hydrogen",
+  "judge_provider": "google",
+  "sets": {
+    "multi_intent_heldout_v2": {
+      "passed": 10,
+      "total": 12,
+      "categories": {
+        "Multi-intent decomposition": {
+          "passed": 10,
+          "total": 12,
+          "facts_present": 50,
+          "facts_total": 52
+        }
+      },
+      "cases": [
+        {
+          "case_id": "mi_01",
+          "answer": "### 1. Change the widget’s z-index\nIn the **Widget Editor**, open the widget overview, select the relevant widget, and go to the **“Appearance”** tab. The z-index controls how the widget is layered relative to other elements on the page; by default, it is set to its maximum value so other elements do not cover it.\n\n### 2. Options after the free trial\nAfter the trial, you can choose a **premium plan** for full functionality or continue with **Lime Connect Free**, which is for one Operator. The Free plan offers unlimited chats with your contacts. The trial lasts 14 days and cannot currently be skipped. If you do not choose a premium plan, your account is automatically downgraded to Free; Free includes one Widget, one Operator, and one chat slot, and does not include add-ons or additional channels.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Where can I change the widget's z-index? And what can we do once the free trial runs out?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 2,
+          "pipeline_path": "fast_path",
+          "total_ms": 6471,
+          "answer_cost_usd": 0.00069,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_02",
+          "answer": "### 1. Change your password\nLog in to your dashboard, click your profile picture at the bottom left of the screen, and select **“View profile.”** Go to the **“Password”** tab and click **“change your password.”** Enter your old password, set your new one, then confirm with **“Change Password.”** Your password should contain at least 14 characters with two capital letters and two numbers or special characters.\n\n### 2. Apple Watch app\nThe Lime Connect FAQ and documentation do not provide information about whether there is an Apple Watch app.\n\n### 3. Paste a screenshot into a chat\nYes. Copy the screenshot, click into the conversation’s text field, press **Ctrl+V**, then click **“Send.”** You can also drag and drop files into the conversation’s text field.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "How do I change my password, is there an Apple Watch app, and can I paste a screenshot straight into a chat?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 8397,
+          "answer_cost_usd": 0.001521,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_03",
+          "answer": "### 1. Wo finde ich den Widget-Code?\nLoggen Sie sich in das Lime Connect [Dashboard](https://www.userlike.com/de/umc/#/) ein. Gehen Sie zu **„Kanäle“ > „Website“**, wählen Sie das Widget aus, das Sie bearbeiten möchten, und öffnen Sie im Widget-Editor den Tab **„Installieren“**. Dort finden Sie Ihren Lime Connect JavaScript-Code.\n\n### 2. Kann ich den Chat-Button außerhalb der Servicezeiten ausblenden?\nJa. Im Widget-Editor finden Sie die Option unter **Chat > Erweitert**. Die Servicezeiten passen Sie unter **Chat > Service-Zeiten** an.\n\n### 3. Kann ich bei euch mit Bitcoin bezahlen?\nDie Lime Connect FAQ und Dokumentation enthalten keine Information dazu, ob Bitcoin als Zahlungsmethode akzeptiert wird.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wo finde ich den Widget-Code? Kann ich den Chat-Button außerhalb der Servicezeiten ausblenden? Und kann ich bei euch mit Bitcoin bezahlen?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 7235,
+          "answer_cost_usd": 0.000935,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_04",
+          "answer": "### 1. Where can I download my invoices?\nIn the Lime Connect Dashboard, click **Account**, then **Invoices** in the left menu. Select the invoice and use its download button. This area is available only to the account owner. If you pay by manual bank transfer, invoices cannot be displayed directly in your account; contact support via the chat in the bottom-right corner.\n\n### 2. Where is the Widget Secret?\nIn the Lime Connect Dashboard, go to **Channels - Website**, open the widget you want to edit, then go to **Install** and click **Credentials for Applications**. The Widget Secret is there.\n\n### 3. What do we need to set up an Instagram channel?\nYou need a Facebook business account, at least one Facebook page within that account, and an Instagram account connected to one of those Facebook pages. These connections can be managed in Meta Business Suite.\n\n### 4. Can we use the WhatsApp Catalog with Lime Connect?\nYes. Lime Connect supports displaying shopping carts sent through the WhatsApp Catalog feature. Catalog setup and management are handled entirely outside Lime Connect, through Facebook Business Manager. WhatsApp does not offer a payment feature, so orders need to be processed internally.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "1) Where can I download my invoices? 2) Where is the widget secret? 3) What do we need to set up an Instagram channel? 4) Can we use the WhatsApp Catalog with you?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 8,
+          "pipeline_path": "fast_path",
+          "total_ms": 7374,
+          "answer_cost_usd": 0.001512,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_05",
+          "answer": "### 1. Hide operator names in Analytics\nYes. An account owner can configure operator privacy in **Organization Settings**: click the organization you want to edit, then scroll down to **Analytics privacy**. Choose **Pseudonymize operator details** to map names consistently to generic names such as “Operator 1” and “Operator 2,” so you can still compare operators without revealing their identities. Choose **Hide operator details** to exclude all operator-related information from the Analytics evaluation. Operators whose role has **Edit** on Organizations (by default, the Owner and Manager) can make these adjustments.\n\n### 2. Limit chats per operator\nGo to **Team > Operators**, open the operator’s profile, and set the number of chat slots under **Message Center**. The appropriate number depends on factors such as the operator’s capacity; the documentation recommends starting small if you are unsure. When the maximum capacity is reached, conversations switch to asynchronous mode, and there is no limit on the number of asynchronous conversations an operator can have.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Our works council wants operator names hidden in the analytics, can we do that? Separately, where do I limit how many chats an agent gets at the same time?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 8893,
+          "answer_cost_usd": 0.001066,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_06",
+          "answer": "### 1. Passwort zurücksetzen\nGehen Sie auf https://www.userlike.com/de, klicken Sie oben rechts auf den Login-Button und anschließend auf [„Passwort vergessen?“](https://www.userlike.com/de/password/reset). Geben Sie die E-Mail-Adresse ein, mit der Sie sich bei Lime Connect anmelden. Sie erhalten dann eine E-Mail mit Anweisungen zum Zurücksetzen des Passworts. Prüfen Sie auch Ihren Spamordner.\n\nFalls keine E-Mail ankommt, überprüfen Sie, ob Ihr E-Mail-Server funktioniert und ob Sie die bei der Accounterstellung hinterlegte E-Mail-Adresse korrekt eingegeben haben. Achten Sie dabei auch auf die Groß- und Kleinschreibung.\n\n### 2. Voraussetzungen für einen Instagram-Kanal\nSie benötigen:\n- ein Facebook-Business-Konto,\n- mindestens eine Facebook-Seite innerhalb dieses Kontos und\n- ein Instagram-Konto, das mit einer Ihrer Facebook-Seiten verbunden ist.\n\nDiese Verbindungen können Sie in der [Meta Business Suite](https://business.facebook.com/) verwalten.\n\n### 3. TikTok-Kanal\nDie FAQ und Dokumentation von Lime Connect enthalten keine Angaben dazu, ob ein TikTok-Kanal verfügbar ist.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Ich habe mein Passwort vergessen, wie setze ich es zurück? Und welche Voraussetzungen braucht man für einen Instagram-Kanal? Also, is there a TikTok channel too?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 6,
+          "pipeline_path": "fast_path",
+          "total_ms": 8153,
+          "answer_cost_usd": 0.001189,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_07",
+          "answer": "### 1. Check Lime Connect’s status\nYes. Check Lime Connect’s current status and posts about possible service interruptions on the [status page](https://status.userlike.com/). If your connection is still unstable, check your local connection and switch to a wired connection (LAN cable) if necessary.\n\n### 2. Where ended conversations go\nConversations you end manually—or that end automatically after 30 days—remain available in the Message Center under **“All conversations”** or in the relevant contact profile under **“Contacts.”** You can continue the conversation or start a new one there. When a contact writes again after an operator ended a conversation, a new conversation is created and linked to the previous one; older messages can be viewed using **“Show related conversation.”**\n\n### 3. Add operator seats\nIf you’re on the Pro or Enterprise plan and pay by credit card or SEPA, you can add seats in the dashboard. Open the [Message Center](https://www.userlike.com/en/umc/), then go to **Settings > Account > Subscription**. Under **“Extra operator seats,”** choose **“Manage seats”** and select how many seats to add; the price per seat and month is displayed. After updating the subscription, the seats appear under **Account > Subscription**, and you can add operator profiles via the [operator overview](https://www.userlike.com/en/dashboard/um/team/operator/overview).\n\nOnly the account owner can add seats. Billing is adjusted when seats are added, and the full price is charged in the next period.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Is there somewhere to check whether your service is down? Where do conversations go after I end them? Also we're hiring, how do I add more operator seats?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 7047,
+          "answer_cost_usd": 0.0015,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_08",
+          "answer": "The Lime Connect FAQ and documentation provided here do not state whether Lime Connect is ISO 9001 certified.\n\nYes. Data is encrypted throughout its lifecycle: data sent to Lime Connect’s servers uses **TLS 1.3** for transport encryption, and data processed on the servers is encrypted at the disk level. Lime Connect says it encrypts all data, including chat transcripts and employee identifiers, and encrypts automatic backups as well. Backup decryption keys are available only to a few selected employees.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Are you ISO 9001 certified, and is our data encrypted on your servers?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 3,
+          "pipeline_path": "fast_path",
+          "total_ms": 5347,
+          "answer_cost_usd": 0.001056,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_09",
+          "answer": "### 1. E-Mail-Adresse für Rechnungen ändern\n- **Bei Zahlung per Kreditkarte:** Rechnungen gehen an den Account-Owner. Ändern Sie dessen E-Mail-Adresse im Operator-Profil. Eine zusätzliche CC-Adresse können Sie über **„Account“ > „Abrechnung“ > „Rechnungsdaten aktualisieren“** hinterlegen.\n- **Bei Zahlung per Überweisung:** Teilen Sie die neue E-Mail-Adresse dem Support unter **support@userlike.com** mit; sie wird dort für Sie geändert.\n\n### 2. Mobile App im Free-Tarif\nJa. Alle Kunden mit Operatorenzugang können die mobile App unabhängig vom gebuchten Paket nutzen – auch im Free-Tarif.\n\n### 3. Widget-Änderungen werden auf der Website nicht angezeigt\nHäufig liegt es an einem veralteten Browser-Cache. Leeren Sie den Cache und die Cookies und laden Sie die Seite neu. Starten Sie anschließend den Browser neu. Die FAQ enthalten außerdem Anleitungen zum Leeren des Caches in Chrome, Firefox und Safari.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Wie ändere ich die E-Mail-Adresse, an die die Rechnungen gehen? Darf ich die mobile App auch im Free-Tarif nutzen? Und warum sehe ich meine Änderungen am Widget nicht auf der Website?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 10667,
+          "answer_cost_usd": 0.001121,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_10",
+          "answer": "### 1. Where can I find my Widget Secret?\nLog in to the [Lime Connect Dashboard](https://www.userlike.com/de/umc/#/), go to **Channels - Website**, and click the widget you want to edit. In the Widget Editor, open the **Install** tab and click **Credentials for Applications**. Your Widget Secret is there.\n\n### 2. Does Lime Connect have a Discord integration?\nThe Lime Connect FAQ and documentation provided here do not say whether a Discord integration is available.\n\n### 3. Can I use the mobile app on the Free plan?\nYes. All customers with operator access can use the mobile app to chat with end customers, regardless of their plan—including the Free plan.\n\n### 4. Why aren’t my Widget changes showing up?\nAn old browser cache may still be loading your previous configuration. Clear your browser cache and reload the webpage to see your changes. The FAQ also provides browser-specific cache-clearing steps for Chrome, Firefox, and Safari.",
+          "score": {
+            "passed": true,
+            "missing_facts": [],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "wheres my widget secret, do u have a discord integration, can i use the mobile app on the free plan, and why arent my widget changes showing up",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 8431,
+          "answer_cost_usd": 0.001423,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_11",
+          "answer": "### 1. Japanese in the Chat Widget\nYes. Japanese is one of the available Chat Widget languages.\n\n### 2. Paste a screenshot into a conversation\nCopy the screenshot, click into the conversation’s text field, press **Ctrl+V**, and click **Send**. You can also drag and drop files directly into the conversation’s text field.\n\n### 3. Anonymize operator names in Analytics\nYes. In **Organization Settings**, click the organization you want to edit and scroll down to the operator privacy settings. Choose **Pseudonymize operator data** to map operator names to generic names such as “Operator 1” and “Operator 2,” so you can still compare operators without revealing their identities. You can also choose **Hide operator details** to exclude operator-related information from Analytics.",
+          "score": {
+            "passed": false,
+            "missing_facts": [
+              "The account owner configures this in the Organization Settings."
+            ],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Is Japanese one of the chat widget languages? How can I paste a screenshot directly into a conversation? Außerdem: Kann ich die Operator-Namen in Analytics anonymisieren?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 4,
+          "pipeline_path": "fast_path",
+          "total_ms": 6393,
+          "answer_cost_usd": 0.001264,
+          "source_in_context": true
+        },
+        {
+          "case_id": "mi_12",
+          "answer": "### 1. WhatsApp Catalog\nYes. Lime Connect supports displaying shopping carts sent through the WhatsApp Catalog feature. Catalog setup and maintenance are handled entirely outside Lime Connect, through Facebook Business Manager. Each WhatsApp Business Account (WABA) is limited to one catalog, which can be associated with multiple phone numbers.\n\n### 2. Route one widget’s chats to Sales\nCreate a “Sales” operator group and connect that group to the relevant Widget. In the Widget’s settings, go to **Chat** > **Routing** and select the operator group for that Widget. Make sure the group has at least one operator; otherwise, the Widget will be in offline mode.\n\n### 3. Custom video-call background\nSet the image in your operator profile: open the Lime Connect Message Center, click the cogwheel in the left menu, then go to **Team** > **Operators**. Open the desired operator profile, set the custom background image, and save the settings. The maximum file size is 5 MB; a resolution of 1920x1080 is recommended for optimal display. Background effects are supported in Chromium-based browsers.\n\n### 4. Find your invoices\nIn the Lime Connect Dashboard, go to **Account** > **Invoices** and use the download button next to the invoice. This area is only available to the account owner. If you pay by manual bank transfer, invoices cannot technically be displayed directly in your account; contact the support team via the chat in the bottom right corner.",
+          "score": {
+            "passed": false,
+            "missing_facts": [
+              "Create operator groups and assign them to operators in their profile settings under 'Team' > 'Operators' so that chats are routed to those operators."
+            ],
+            "forbidden_made": [],
+            "contradictions": [],
+            "language_ok": true
+          },
+          "judge_cost_usd": 0.0,
+          "infra_error": false,
+          "question": "Can I use the WhatsApp Catalog? How do I make sure chats from one widget go to my sales team? I'd also like a custom background in video calls - and where are my invoices?",
+          "category": "Multi-intent decomposition",
+          "fact_count": 6,
+          "pipeline_path": "fast_path",
+          "total_ms": 10035,
+          "answer_cost_usd": 0.001755,
+          "source_in_context": true
+        }
+      ]
+    }
+  },
+  "estimated_spend_usd": 0.01503
+}
