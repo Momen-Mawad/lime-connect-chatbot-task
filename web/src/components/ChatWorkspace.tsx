@@ -389,7 +389,7 @@ export function ChatWorkspace() {
         </AnimatePresence>
 
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-3 px-4 py-3 sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
             <div
               className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00A859] text-white shadow-xs"
@@ -414,7 +414,7 @@ export function ChatWorkspace() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-end">
             <div
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700"
               aria-label={t.header.healthAriaLabel}
@@ -478,12 +478,12 @@ export function ChatWorkspace() {
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 overflow-hidden">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 overflow-x-clip">
         <main
           id="main-content"
-          className="flex flex-1 flex-col justify-between px-4 py-6 sm:px-6"
+          className="flex min-w-0 flex-1 flex-col justify-between px-3 py-5 sm:px-6 sm:py-6"
         >
-          <div className="mx-auto w-full max-w-3xl flex-1">
+          <div className="mx-auto w-full min-w-0 max-w-3xl flex-1">
             <h1
               id="assistant-hero-heading"
               className={

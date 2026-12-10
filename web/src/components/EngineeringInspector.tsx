@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { getDictionary, type UiLocale } from "@/lib/i18n";
-import type { Citation, PipelinePath, TelemetryMetrics } from "@/lib/types";
+import type { Citation, TelemetryMetrics } from "@/lib/types";
 
 interface EngineeringInspectorProps {
   isOpen: boolean;
@@ -24,15 +24,6 @@ interface EngineeringInspectorProps {
   locale: UiLocale;
   turnLabel?: string;
 }
-
-const PIPELINE_BADGE_CLASSES: Record<PipelinePath, string> = {
-  cache_hit: "bg-emerald-100 text-[#064E3B] border-emerald-300",
-  fast_path: "bg-emerald-50 text-[#065F46] border-emerald-200",
-  fallback_rewrite: "bg-amber-50 text-amber-900 border-amber-300",
-  guardrail_refusal: "bg-slate-100 text-slate-800 border-slate-300",
-  greeting: "bg-emerald-50 text-[#065F46] border-emerald-200",
-  abstain: "bg-slate-100 text-slate-800 border-slate-300",
-};
 
 const TERM_BUTTON_CLASS =
   "cursor-help text-left underline decoration-dotted decoration-slate-400 underline-offset-4 transition-colors hover:text-slate-900 hover:decoration-[#047857] focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857]";
@@ -219,13 +210,6 @@ export function EngineeringInspector({
   const t = getDictionary(locale);
   const numberLocale = locale === "de" ? "de-DE" : "en-US";
 
-  const pipelineCopy = telemetry
-    ? t.inspector.pipelineDetails[telemetry.pipeline_path]
-    : null;
-  const pipelineBadgeClass = telemetry
-    ? PIPELINE_BADGE_CLASSES[telemetry.pipeline_path]
-    : "";
-
   const cacheStatusValue = telemetry
     ? telemetry.cache_hit
       ? t.inspector.cacheHitLabel(
@@ -323,22 +307,13 @@ export function EngineeringInspector({
                     aria-labelledby="inspector-route-heading"
                     className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3
-                        id="inspector-route-heading"
-                        className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600"
-                      >
-                        <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t.inspector.routingHeading}
-                      </h3>
-                      {pipelineCopy ? (
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${pipelineBadgeClass}`}
-                        >
-                          {pipelineCopy.label}
-                        </span>
-                      ) : null}
-                    </div>
+                    <h3
+                      id="inspector-route-heading"
+                      className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600"
+                    >
+                      <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.inspector.routingHeading}
+                    </h3>
                     <dl className="mt-3 divide-y divide-slate-200/80 border-t border-slate-200/80 pt-1">
                       <MetricRow
                         termId="pipeline-path"

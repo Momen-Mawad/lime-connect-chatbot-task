@@ -26,7 +26,7 @@ export function CitationPills({ citations, locale }: CitationPillsProps) {
           const Icon = citation.source === "faq" ? HelpCircle : BookOpen;
 
           return (
-            <li key={`${citation.url}-${index}`}>
+            <li key={`${citation.url}-${index}`} className="min-w-0 max-w-full">
               <a
                 href={citation.url}
                 target="_blank"
@@ -42,7 +42,7 @@ export function CitationPills({ citations, locale }: CitationPillsProps) {
                   className="h-3.5 w-3.5 shrink-0 text-[#047857]"
                   aria-hidden="true"
                 />
-                <span className="truncate max-w-[200px] sm:max-w-[260px]">
+                <span className="min-w-0 truncate sm:max-w-[260px]">
                   {citation.title}
                 </span>
                 <ExternalLink
