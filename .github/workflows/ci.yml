@@ -1,0 +1,74 @@
+name: CI
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  python-quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12 and install dependencies
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
+
+      - name: Verify zero PyTorch
+        run: |
+          if .venv/bin/python -c "import torch" 2>/dev/null; then
+            echo "ERROR: torch must not be installed"
+            exit 1
+          fi
+
+      - name: Run Anti-Slop gate and test suite
+        run: ./scripts/check.sh
+
+  frontend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: hashFiles('web/package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install, typecheck, lint, and build Next.js app
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run lint
+          npm run build
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend Docker image
+        if: hashFiles('Dockerfile.backend') != ''
+        run: docker build -f Dockerfile.backend -t lime-connect-backend:ci .
+
+      - name: Build frontend Docker image
+        if: hashFiles('Dockerfile.frontend') != ''
+        run: docker build -f Dockerfile.frontend -t lime-connect-frontend:ci .

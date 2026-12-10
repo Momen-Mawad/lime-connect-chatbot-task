@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lime-connect-chatbot"
+version = "0.1.0"
+description = "Bilingual (EN + DE) Hybrid RAG product chatbot for Lime Connect"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.166.0",
+    "uvicorn[standard]>=0.56.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "openai>=3.66.0",
+    "qdrant-client>=1.20.0",
+    "httpx>=0.29.0",
+    "beautifulsoup4>=4.15.0",
+    "lxml>=6.2.1",
+    "tenacity>=9.2.1",
+    "prometheus-client>=0.26.0",
+    "opentelemetry-api>=1.46.1",
+    "opentelemetry-sdk>=1.46.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+    "numpy>=2.5.5",
+    "python-dotenv>=1.2.4",
+    "flashrank>=0.2.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+    "vulture>=2.16",
+    "deptry>=0.25.1",
+    "import-linter>=2.17",
+    "types-beautifulsoup4>=4.12.0.20250516",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "SIM", "C90", "UP", "BLE001", "S110"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+
+[tool.importlinter]
+root_package = "src"
+
+[[tool.importlinter.contracts]]
+name = "Core packages must not import src.api"
+type = "forbidden"
+source_modules = [
+    "src.rag",
+    "src.retrieval",
+    "src.ingest",
+    "src.schemas",
+]
+forbidden_modules = ["src.api"]
+
+[[tool.importlinter.contracts]]
+name = "Schemas must not import higher layers"
+type = "forbidden"
+source_modules = ["src.schemas"]
+forbidden_modules = [
+    "src.retrieval",
+    "src.rag",
+    "src.ingest",
+    "src.api",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.deptry]
+optional_dependencies_dev_groups = ["dev"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["lxml", "python-dotenv"]

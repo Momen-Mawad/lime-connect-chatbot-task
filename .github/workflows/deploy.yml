@@ -1,0 +1,44 @@
+name: Deploy to Lightsail
+
+permissions:
+  contents: read
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy over SSH and verify health
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.LIGHTSAIL_HOST }}
+          username: ${{ secrets.LIGHTSAIL_USER }}
+          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd "${{ vars.LIGHTSAIL_APP_DIR || '/opt/lime-connect-chatbot' }}"
+            git pull --ff-only origin main
+            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+            for i in $(seq 1 30); do
+              if docker compose -f docker-compose.prod.yml exec -T backend python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:3301/api/v1/health', timeout=4); raise SystemExit(0 if r.status == 200 else 1)"; then
+                echo "Health check passed."
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Health check failed after 60s."
+            exit 1

@@ -1,0 +1,34 @@
+# Environment files
+.env
+.env.local
+.env.prod
+
+# Python environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Ephemeral / runtime data (allow data/index/, data/fts.sqlite, data/qdrant/)
+data_next/
+data/cache.db*
+data/telemetry.db*
+*.sqlite-wal
+*.sqlite-shm
+**/.reranker_cache/
+.DS_Store
+
+# Frontend & E2E artifacts
+web/node_modules/
+web/.next/
+web/playwright-report/
+web/test-results/
+*.tsbuildinfo
+.import_linter_cache/
+
+# Logs & temp eval artifacts
+*.log
+evals/results/*.tmp
