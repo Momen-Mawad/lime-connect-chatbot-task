@@ -261,7 +261,7 @@ export function EngineeringInspector({
             exit={{ opacity: 0, x: 24 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => setPinnedTermId(null)}
-            className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:h-full lg:w-[360px] lg:shrink-0 lg:shadow-none"
+            className="fixed inset-y-0 right-0 z-40 flex w-[86vw] max-w-sm flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:h-full lg:w-[360px] lg:shrink-0 lg:shadow-none"
           >
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5">
               <div className="flex items-center gap-2">
