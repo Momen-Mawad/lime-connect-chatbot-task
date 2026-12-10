@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { KeyboardEvent, SyntheticEvent } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
@@ -327,7 +327,7 @@ export function ChatWorkspace() {
     [isStreaming, t.composer.generationStopped, t.composer.unexpectedError]
   );
 
-  const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     void submitQuestion(inputValue);
   };

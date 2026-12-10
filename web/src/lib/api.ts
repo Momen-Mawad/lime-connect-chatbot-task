@@ -387,8 +387,10 @@ export async function streamChat(
   const reader = response.body.getReader();
   const decoder = new TextDecoder("utf-8");
   let buffer = "";
-  let receivedTokens = false;
-  let receivedDone = false;
+  const streamState = {
+    receivedTokens: false,
+    receivedDone: false,
+  };
 
   const processFrame = (rawFrame: string): void => {
     const lines = rawFrame.split("\n");
@@ -416,7 +418,7 @@ export async function streamChat(
     if (eventName === "token" || eventName === "message") {
       const token = parseTokenValue(parsed);
       if (token.length > 0) {
-        receivedTokens = true;
+        streamState.receivedTokens = true;
         callbacks.onToken(token);
       }
       return;
@@ -445,7 +447,7 @@ export async function streamChat(
     }
 
     if (eventName === "done") {
-      receivedDone = true;
+      streamState.receivedDone = true;
       if (isRecord(parsed)) {
         const telemetry = parseTelemetry(parsed.telemetry ?? parsed);
         const citations = parseCitationsPayload(parsed.citations);
@@ -469,10 +471,12 @@ export async function streamChat(
     }
   };
 
-  while (true) {
+  let streamEnded = false;
+  while (!streamEnded) {
     const { done, value } = await reader.read();
     if (done) {
-      break;
+      streamEnded = true;
+      continue;
     }
 
     buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
@@ -492,7 +496,7 @@ export async function streamChat(
     processFrame(buffer);
   }
 
-  if (!receivedDone && !receivedTokens) {
+  if (!streamState.receivedDone && !streamState.receivedTokens) {
     const syncResult = await sendChatSync(request, signal);
     callbacks.onToken(syncResult.answer);
     if (syncResult.citations.length > 0) {
@@ -504,7 +508,7 @@ export async function streamChat(
       answer: syncResult.answer,
       citations: syncResult.citations,
     });
-  } else if (!receivedDone) {
+  } else if (!streamState.receivedDone) {
     callbacks.onDone({});
   }
 }

@@ -636,4 +636,105 @@ test.describe("Lime Connect Product Assistant E2E", () => {
 
     monitor.assertClean();
   });
+
+  test("8. Small-mobile (320px) chat has zero horizontal overflow and Inspector leaves a tappable backdrop", async ({
+    page,
+  }) => {
+    const monitor = attachStrictRuntimeMonitors(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await mockHealthAndUnlockedAuth(page);
+
+    const mobilePayload: MockChatPayload = {
+      tokens: [
+        "No. Operators cannot delete messages sent through the WhatsApp channel. ",
+        "Message deletion is supported only for WebChat, Telegram, and Custom Channels.",
+      ],
+      answer:
+        "No. Operators cannot delete messages sent through the WhatsApp channel. Message deletion is supported only for WebChat, Telegram, and Custom Channels.",
+      language: "en",
+      citations: [
+        {
+          title: "Deleting Messages Across Supported Channels",
+          url: "https://docs.lime-connect.com/en/docs/channels/delete-messages",
+          source: "docs",
+          section_path: "Channels > WhatsApp",
+          score: 0.912,
+        },
+      ],
+      telemetry: {
+        request_id: "req-e2e-mobile-320",
+        pipeline_path: "fast_path",
+        model: "openai/gpt-6-luna",
+        retrieval_ms: 44.0,
+        rerank_ms: 0.0,
+        llm_ms: 610.0,
+        ttft_ms: 180.0,
+        total_ms: 680.0,
+        prompt_tokens: 920,
+        completion_tokens: 42,
+        estimated_cost_usd: 0.0004,
+        cache_hit: false,
+        cache_similarity: null,
+      },
+    };
+
+    await page.route("**/api/v1/chat/stream", async (route: Route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "text/event-stream; charset=utf-8",
+        headers: { "Cache-Control": "no-cache" },
+        body: buildSseBody(mobilePayload),
+      });
+    });
+
+    await page.goto("/");
+    await expect(page.getByText("1,420 chunks indexed")).toBeVisible();
+
+    const landingOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(landingOverflow).toBeLessThanOrEqual(0);
+
+    await page
+      .getByRole("button", { name: /Delete WhatsApp message/i })
+      .click();
+
+    const conversationLog = page.getByRole("log", {
+      name: "Conversation history",
+    });
+    await expect(
+      conversationLog.getByText(/Operators cannot delete messages/i)
+    ).toBeVisible();
+
+    const chatOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(chatOverflow).toBeLessThanOrEqual(0);
+
+    const bubblesFit = await conversationLog
+      .locator("article")
+      .evaluateAll((articles) =>
+        articles.every((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= window.innerWidth + 1;
+        })
+      );
+    expect(bubblesFit).toBe(true);
+
+    await page.getByRole("button", { name: /Inspector/i }).click();
+    const inspector = page.getByRole("complementary", {
+      name: "Engineering Inspector",
+    });
+    await expect(inspector).toBeVisible();
+
+    const inspectorBox = await inspector.boundingBox();
+    expect(inspectorBox).not.toBeNull();
+    expect(inspectorBox!.x).toBeGreaterThan(20);
+
+    // Tap the visible backdrop strip on the left edge to dismiss the drawer
+    await page.mouse.click(10, 300);
+    await expect(inspector).toHaveCount(0);
+
+    monitor.assertClean();
+  });
 });

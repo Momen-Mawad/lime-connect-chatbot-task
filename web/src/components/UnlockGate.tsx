@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SyntheticEvent } from "react";
 import * as m from "motion/react-m";
 import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
@@ -51,7 +51,7 @@ export function UnlockGate({
     }
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = passphrase.trim();
     if (!trimmed || isSubmitting) {
@@ -138,7 +138,12 @@ export function UnlockGate({
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
+        <form
+          onSubmit={(event) => {
+            void handleSubmit(event);
+          }}
+          className="space-y-4 p-6"
+        >
           <div>
             <label
               htmlFor="demo-passphrase-input"

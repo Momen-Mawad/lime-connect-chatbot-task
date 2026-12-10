@@ -71,10 +71,7 @@ function MetricRow({
   const tooltipId = useId();
 
   return (
-    <div
-      className="relative flex items-center justify-between gap-2 py-1.5 text-xs"
-      onMouseLeave={() => onHoverEnd(termId)}
-    >
+    <div className="relative flex items-center justify-between gap-2 py-1.5 text-xs">
       <dt className="text-slate-600">
         <button
           type="button"
@@ -83,6 +80,7 @@ function MetricRow({
             onToggle(termId);
           }}
           onMouseEnter={() => onHoverStart(termId)}
+          onMouseLeave={() => onHoverEnd(termId)}
           onFocus={() => onHoverStart(termId)}
           onBlur={() => onHoverEnd(termId)}
           aria-expanded={isTooltipOpen}
@@ -479,10 +477,7 @@ export function EngineeringInspector({
                     aria-labelledby="inspector-citations-heading"
                     className="rounded-xl border border-slate-200 bg-white p-3.5"
                   >
-                    <div
-                      className="relative"
-                      onMouseLeave={() => handleHoverEnd("citation-scores")}
-                    >
+                    <div className="relative">
                       <h3
                         id="inspector-citations-heading"
                         className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600"
@@ -497,6 +492,7 @@ export function EngineeringInspector({
                           onMouseEnter={() =>
                             handleHoverStart("citation-scores")
                           }
+                          onMouseLeave={() => handleHoverEnd("citation-scores")}
                           onFocus={() => handleHoverStart("citation-scores")}
                           onBlur={() => handleHoverEnd("citation-scores")}
                           aria-expanded={activeTermId === "citation-scores"}
